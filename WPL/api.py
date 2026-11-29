@@ -1,14 +1,30 @@
 import warnings
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, abort, jsonify, request
+from urllib.parse import urlsplit
 
 from .services.toppers import get_stats
 from .services.live import (get_matchInfo, get_scoreCard, get_liveScore,
                             get_matchOvers, get_liveSquad, get_liveStrip)
 from .services import predictor
+from .services.notifications import (ALERT_TYPES, delete_subscription,
+                                     public_vapid_key, push_enabled,
+                                     save_subscription)
 
 warnings.filterwarnings("ignore")
 
 api = Blueprint('api', __name__)
+
+
+def _require_same_origin():
+    origin = request.headers.get('Origin')
+    if not origin:
+        abort(403)
+    try:
+        parsed_origin = urlsplit(origin)
+    except ValueError:
+        abort(403)
+    if not parsed_origin.netloc or parsed_origin.netloc.casefold() != request.host.casefold():
+        abort(403)
 
 @api.route('/api/stats')
 def api_stats():
@@ -88,3 +104,34 @@ def api_predictor_impact():
     return jsonify(predictor.impact(str(body.get('match') or ''),
                                     body.get('picks') or {},
                                     replay=bool(body.get('replay'))))
+
+
+@api.route('/api/notifications/config')
+def api_notifications_config():
+    return jsonify({
+        'enabled': push_enabled(),
+        'publicKey': public_vapid_key(),
+        'alertTypes': list(ALERT_TYPES),
+    })
+
+
+@api.route('/api/notifications/subscribe', methods=['POST'])
+def api_notifications_subscribe():
+    _require_same_origin()
+    body = request.get_json(silent=True) or {}
+    try:
+        save_subscription(body.get('subscription'), body.get('alerts'))
+    except ValueError as error:
+        return jsonify({'error': str(error)}), 400
+    return jsonify({'status': 'subscribed'}), 201
+
+
+@api.route('/api/notifications/unsubscribe', methods=['POST'])
+def api_notifications_unsubscribe():
+    _require_same_origin()
+    body = request.get_json(silent=True) or {}
+    try:
+        delete_subscription(body.get('endpoint'))
+    except ValueError as error:
+        return jsonify({'error': str(error)}), 400
+    return jsonify({'status': 'unsubscribed'})

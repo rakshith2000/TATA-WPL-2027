@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, send_from_directory
 from flask_apscheduler import APScheduler
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
@@ -31,6 +31,13 @@ def create_app():
     # Set config from environment variables or defaults
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'secret-key')
     app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///WPL.sqlite')
+
+    @app.route('/service-worker.js')
+    def service_worker():
+        response = send_from_directory(app.static_folder, 'sw.js')
+        response.headers['Service-Worker-Allowed'] = '/'
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
 
     app.jinja_env.filters['add_days'] = add_days
     app.jinja_env.filters['eval_str'] = eval_str
@@ -83,6 +90,7 @@ def create_app():
     from . import models
     from .main import refresh_qualification, update_toppers
     from .services.team_intelligence import refresh_team_intelligence
+    from .services.notifications import run_notification_monitor
 
     scheduler = APScheduler()
     scheduler.init_app(app)
@@ -151,5 +159,13 @@ def create_app():
                 )
             except Exception:
                 app.logger.exception("Scheduled team research refresh failed")
+
+    @scheduler.task(
+        'interval', id='push_notification_task', seconds=15,
+        max_instances=1, coalesce=True, misfire_grace_time=30,
+    )
+    def push_notification_task():
+        with app.app_context():
+            run_notification_monitor()
 
     return app

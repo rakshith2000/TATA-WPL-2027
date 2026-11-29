@@ -51,6 +51,7 @@
       crossorigin="anonymous"
     />
     <link href="{{ url_for('static', filename= 'css/base.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/notifications.css') }}" rel="stylesheet">
     {% endblock %}
   </head>
 
@@ -116,6 +117,27 @@
           </li>
         </ul>
         <form class="form-inline my-2 my-lg-0">
+          <details class="push-settings" id="pushSettings">
+            <summary>Notifications</summary>
+            <div class="push-settings__panel">
+              <p id="pushStatus" role="status">Checking notification support…</p>
+              <fieldset>
+                <legend>Notify me about</legend>
+                <label><input type="checkbox" data-alert="toss" checked> Toss update</label>
+                <label><input type="checkbox" data-alert="starting" checked> Match starts in 5 minutes</label>
+                <label><input type="checkbox" data-alert="over" checked> End-of-over score and stats</label>
+                <label><input type="checkbox" data-alert="wicket" checked> Wickets</label>
+                <label><input type="checkbox" data-alert="innings" checked> Second innings starts</label>
+                <label><input type="checkbox" data-alert="result" checked> Match result</label>
+              </fieldset>
+              <button type="button" class="outline-btn outline-btn--accent" id="pushEnable" disabled>
+                Enable notifications
+              </button>
+              <button type="button" class="outline-btn outline-btn--danger" id="pushDisable" hidden>
+                Turn off
+              </button>
+            </div>
+          </details>
           {% if not current_user.is_authenticated %}
           <a href="{{ url_for('auth.login') }}" class="outline-btn outline-btn--white">Login</a>
           {% endif %}
@@ -135,9 +157,10 @@
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
     <script src="{{ url_for('static', filename='js/base.js') }}"></script>
     <script src="{{ url_for('static', filename='js/webauthn.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
     <script>
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}").then(() => console.log("SW Registered"));
+        navigator.serviceWorker.register("{{ url_for('service_worker') }}").then(() => console.log("SW Registered"));
       }
     </script>
 

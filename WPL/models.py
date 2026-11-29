@@ -91,3 +91,21 @@ class LLMUsage(db.Model):
     total_tokens = db.Column(db.Integer, nullable=False, default=0)
     cost_usd = db.Column(db.Numeric(18, 12), nullable=False, default=0)
     usage_available = db.Column(db.Boolean, nullable=False, default=True)
+
+
+class PushSubscription(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    endpoint = db.Column(db.String(2048), unique=True, nullable=False)
+    keys = db.Column(db.JSON, nullable=False)
+    alerts = db.Column(db.JSON, nullable=False, default=dict)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow,
+                           onupdate=datetime.utcnow)
+
+
+class MatchNotificationState(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    match_no = db.Column(db.String(16), unique=True, nullable=False, index=True)
+    state = db.Column(db.JSON, nullable=False, default=dict)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow,
+                           onupdate=datetime.utcnow)

@@ -33,7 +33,7 @@ def render_live_URL(tA, tB, mn, dt):
     dt = dt.strftime("%d-%B-%Y").lower()
     URL = liveURL_Prefix + teamAB + "-" + matchNo + "-" + dt + liveURL_Suffix
     if int(mn) == 1:
-        URL = "https://cmc2.sportskeeda.com/live-cricket-score/adelaide-strikers-women-vs-hobart-hurricanes-women-40th-match-29-november-2026/ajax"
+        URL = "https://cmc2.sportskeeda.com/live-cricket-score/australia-vs-england-4th-t20i-29-november-2026/ajax"
     print(URL)
     return URL
 

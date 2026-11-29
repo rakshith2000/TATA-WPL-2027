@@ -1,0 +1,79 @@
+.push-settings {
+  position: relative;
+  margin-right: 0.6rem;
+  color: inherit;
+}
+
+.push-settings > summary {
+  cursor: pointer;
+  list-style: none;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.push-settings > summary::-webkit-details-marker {
+  display: none;
+}
+
+.push-settings__panel {
+  position: absolute;
+  z-index: 1100;
+  top: calc(100% + 0.6rem);
+  right: 0;
+  width: min(21rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.8rem;
+  background: #1d1020;
+  color: #fff;
+  box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.35);
+}
+
+.push-settings__panel p {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.push-settings__panel fieldset {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  border: 0;
+}
+
+.push-settings__panel legend {
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.push-settings__panel label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.push-settings__panel label input {
+  margin-top: 0.2rem;
+}
+
+.push-settings__panel button + button {
+  margin-left: 0.35rem;
+}
+
+@media (max-width: 991px) {
+  .push-settings {
+    margin: 0.5rem 0;
+  }
+
+  .push-settings__panel {
+    left: 0;
+    right: auto;
+  }
+}

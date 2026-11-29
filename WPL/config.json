@@ -142,8 +142,8 @@
       "MIW": "Mumbai Indians",
       "RCBW": "Royal Challengers Bengaluru",
       "UPW": "UP Warriorz",
-      "ADSW": "Adelaide Strikers",
-      "HBHW": "Hobart Hurricanes",
+      "AUS": "Australia",
+      "ENG": "England",
       "TBA": "TBA"
     },
     "full_name2": {
@@ -152,8 +152,8 @@
       "MIW": "Mumbai Indians Women",
       "RCBW": "Royal Challengers Bengaluru Women",
       "UPW": "UP Warriorz Women",
-      "ADSW": "Adelaide Strikers Women",
-      "HBHW": "Hobart Hurricanes Women",
+      "AUS": "Australia",
+      "ENG": "England",
       "TBA": "TBA"
     },
     "short_name": {
@@ -162,8 +162,8 @@
       "MIW": "MUM-W",
       "RCBW": "BLR-W",
       "UPW": "UP-W",
-      "ADSW": "AS-W",
-      "HBHW": "HH-W",
+      "AUS": "AUS",
+      "ENG": "ENG",
       "TBA": "TBA"
     },
     "ids": {
@@ -187,13 +187,13 @@
         "UPW",
         "UP Warriorz"
       ],
-      "15804": [
-        "ADSW",
-        "Adelaide Strikers"
+      "5": [
+        "AUS",
+        "Australia"
       ],
-      "15800": [
-        "HBHW",
-        "Hobart Hurricanes"
+      "490": [
+        "ENG",
+        "England"
       ],
       "127770": [
         "TBA",
@@ -212,8 +212,8 @@
       "RCB-W": "RCBW",
       "UPW-W": "UPW",
       "UP-W": "UPW",
-      "AS-W": "ADSW",
-      "HH-W": "HBHW"
+      "AUS": "AUS",
+      "ENG": "ENG"
     },
     "champions": {
       "DCW": [],
@@ -305,8 +305,8 @@
       "MIW": "#4aa8ff",
       "RCBW": "#ff3b45",
       "UPW": "#c9a6ff",
-      "ADSW": "#4f8cff",
-      "HBHW": "#f6a21e"
+      "AUS": "#4f8cff",
+      "ENG": "#f6a21e"
     }
   },
 "colors": {
@@ -316,8 +316,8 @@
       "MIW":  {"c1": "#004ba0", "c2": "#0077b6", "c3": "#d1ab3e"},
       "RCBW": {"c1": "#20285d", "c2": "#444444", "c3": "#ec1c24"},
       "UPW":  {"c1": "#7600bc", "c2": "#b100cd", "c3": "#ffff00"},
-      "ADSW": {"c1": "#4f8cff", "c2": "#4f8cff", "c3": "#4f8cff"},
-      "HBHW": {"c1": "#f6a21e", "c2": "#f6a21e", "c3": "#f6a21e"},
+      "AUS": {"c1": "#4f8cff", "c2": "#4f8cff", "c3": "#4f8cff"},
+      "ENG": {"c1": "#f6a21e", "c2": "#f6a21e", "c3": "#f6a21e"},
       "TBA":  {"c1": "#ffffff", "c2": "#ffffff", "c3": "#ffffff"}
     },
 
@@ -327,8 +327,8 @@
       "MIW": "#004ba0",
       "RCBW": "#e40719",
       "UPW": "#3c0070",
-      "ADSW": "#4f8cff",
-      "HBHW": "#f6a21e",
+      "AUS": "#4f8cff",
+      "ENG": "#f6a21e",
       "TBA": "#ffffff"
     },
 
@@ -338,8 +338,8 @@
       "MIW":  {"c1": "#0077b6", "c2": "#004ba0", "c3": "#aa9174"},
       "RCBW": {"c1": "#e40719", "c2": "#7e2a20", "c3": "#20285d"},
       "UPW":  {"c1": "#6e30bb", "c2": "#3c0070", "c3": "hsl(47, 99%, 52%)"},
-      "ADSW": {"c1": "#4f8cff", "c2": "#4f8cff", "c3": "#4f8cff"},
-      "HBHW": {"c1": "#f6a21e", "c2": "#f6a21e", "c3": "#f6a21e"},
+      "AUS": {"c1": "#4f8cff", "c2": "#4f8cff", "c3": "#4f8cff"},
+      "ENG": {"c1": "#f6a21e", "c2": "#f6a21e", "c3": "#f6a21e"},
       "TBA":  {"c1": "#ffffff", "c2": "#ffffff", "c3": "#ffffff"}
     },
 
@@ -349,8 +349,8 @@
       "MIW":  {"c1": "hsl(32 24% 56%)", "c2": "hsl(208 100% 31%)"},
       "RCBW": {"c1": "#20285d", "c2": "hsl(356 99% 45%)"},
       "UPW":  {"c1": "hsl(47, 99%, 52%)", "c2": "hsl(262, 49%, 34%)"},
-      "ADSW": {"c1": "#4f8cff", "c2": "#4f8cff"},
-      "HBHW": {"c1": "#f6a21e", "c2": "#f6a21e"},
+      "AUS": {"c1": "#4f8cff", "c2": "#4f8cff"},
+      "ENG": {"c1": "#f6a21e", "c2": "#f6a21e"},
       "TBA":  {"c1": "#ffffff", "c2": "#ffffff"}
     }
   },
