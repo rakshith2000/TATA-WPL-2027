@@ -12,14 +12,15 @@ import requests
 from pywebpush import WebPushException, webpush
 
 from .. import db
-from ..config import full_name, full_name2, teamID
+from ..config import full_name, full_name2, short_name, teamID
 from ..models import Fixture, MatchNotificationState, PushSubscription
 from ..utils.dates import start_DT, tz
+from ..utils.formatting import num_suffix
 from .feeds import get_innings_data, render_live_URL
 
 logger = logging.getLogger(__name__)
 
-ALERT_TYPES = ('toss', 'starting', 'over', 'wicket', 'innings', 'result')
+ALERT_TYPES = ('toss', 'starting', 'over', 'wicket', 'innings', 'milestone', 'result')
 PUSH_LOCK_KEY = 2026112901
 PREMATCH_POLL_SECONDS = 45
 LIVE_POLL_SECONDS = 20
@@ -50,6 +51,8 @@ def _team_label(value, fixture=None):
         return full_name.get(mapped[0], mapped[1])
 
     text = str(value).strip()
+    if text.isdigit():
+        return ''
     if text in full_name:
         return full_name[text]
     lowered = text.casefold()
@@ -65,19 +68,73 @@ def _team_label(value, fixture=None):
 
 
 def _match_title(fixture):
-    return f"Match {fixture.Match_No}"
+    match_no = str(fixture.Match_No)
+    if not match_no.isdigit():
+        return match_no
+    team_a = _team_short(fixture.Team_A, fixture)
+    team_b = _team_short(fixture.Team_B, fixture)
+    return f"{team_a} vs {team_b}, {num_suffix(int(match_no))} Match"
+
+
+def _team_short(value, fixture=None, payload=None):
+    if value is None:
+        return ''
+    try:
+        mapped = teamID.get(int(value))
+    except (TypeError, ValueError):
+        mapped = None
+    if mapped:
+        return short_name.get(mapped[0], mapped[0])
+
+    text = str(value).strip()
+    if text in short_name:
+        return short_name[text]
+    for code, abbreviation in short_name.items():
+        if text.casefold() == abbreviation.casefold():
+            return abbreviation
+        if text.casefold() in (
+                full_name.get(code, '').casefold(),
+                full_name2.get(code, '').casefold()):
+            return abbreviation
+
+    if payload:
+        for side in payload.get('score_strip') or []:
+            if not isinstance(side, dict):
+                continue
+            side_id = side.get('team_id')
+            if side_id is not None and str(side_id) == text:
+                return str(side.get('short_name') or side.get('name') or text)
+            side_names = (
+                side.get('name'), side.get('p_name'), side.get('short_name')
+            )
+            if text.casefold() in {
+                    str(name).strip().casefold() for name in side_names if name}:
+                return str(side.get('short_name') or text)
+
+    if fixture:
+        for code in (fixture.Team_A, fixture.Team_B):
+            if text == code:
+                return short_name.get(code, code)
+    return text
 
 
 def _score_strip_text(payload):
     for side in payload.get('score_strip') or []:
         if side.get('currently_batting'):
             score = (side.get('score') or '').replace('*', '').strip()
-            name = _team_label(side.get('name') or side.get('short_name'))
+            name = _team_short(
+                side.get('team_id') or side.get('name') or side.get('short_name'),
+                payload=payload,
+            )
             return f"{name}: {score}" if name and score else score
     for side in payload.get('score_strip') or []:
         score = (side.get('score') or '').replace('*', '').strip()
         if score:
-            return f"{_team_label(side.get('name') or side.get('short_name'))}: {score}"
+            name = _team_short(
+                side.get('team_id') or side.get('name') or side.get('short_name'),
+                payload=payload,
+            )
+            return f"{name}: {score}" if name else score
     return ''
 
 
@@ -146,15 +203,15 @@ def _toss_event(fixture, payload):
             winner = match.group(1).strip()
     if decision not in ('BAT', 'BOWL') or winner in (None, ''):
         return None
-    team = _team_label(winner, fixture)
+    team = _team_short(winner, fixture, payload)
     if not team:
         return None
-    verb = 'bat' if decision == 'BAT' else 'bowl'
+    verb = 'Bat' if decision == 'BAT' else 'Bowl'
     return {
         'type': 'toss',
         'key': 'toss',
-        'title': f"{_match_title(fixture)} toss update",
-        'body': f"{_match_title(fixture)}: {team} chose to {verb}.",
+        'title': _match_title(fixture),
+        'body': f"TOSS: {team} opt to {verb} 🏏",
         'url': f"/match-{fixture.Match_No}",
     }
 
@@ -166,18 +223,26 @@ def _result_event(fixture, payload):
     winner = payload.get('winner_team')
     if not terminal and not winner:
         return None
-    winner_label = _team_label(winner, fixture) if winner else ''
-    result = str(payload.get('info') or payload.get('secondary_info') or '').strip()
-    if winner_label and not re.search(
-            r'\b(won|tied|draw|abandoned|no result)\b', result, re.IGNORECASE):
+    winner_label = _team_short(winner, fixture, payload) if winner else ''
+    candidates = [
+        str(payload.get(key) or '').strip()
+        for key in ('info', 'secondary_info', 'description')
+    ]
+    result = next(
+        (candidate for candidate in candidates
+         if re.search(r'\b(won|tied|draw|abandoned|no result)\b',
+                      candidate, re.IGNORECASE)),
+        '',
+    )
+    if not result and winner_label:
         result = f"{winner_label} won."
     if not result:
-        result = str(payload.get('description') or 'The match has ended.')
+        result = 'The match has ended.'
     return {
         'type': 'result',
         'key': 'result',
-        'title': f"{_match_title(fixture)} result",
-        'body': result[:220],
+        'title': _match_title(fixture),
+        'body': f"COMPLETED: {result} 🏆"[:220],
         'url': f"/match-{fixture.Match_No}",
     }
 
@@ -213,41 +278,150 @@ def _commentary_balls(commentary):
     return sorted(balls, key=lambda row: (row[0], row[1]))
 
 
-def _new_innings_event(fixture, payload):
+def _normalized_player_name(name):
+    return re.sub(r'[^a-z0-9]', '', str(name or '').casefold())
+
+
+def _wicket_batter(payload, inning_no, comments):
+    name = ''
+    for comment in comments:
+        message = str(comment.get('message') or '')
+        match = re.search(r'\bOUT!\s+.*?\bto\s+(.+?)(?:[.,]|$)', message,
+                          re.IGNORECASE)
+        if match:
+            name = match.group(1).strip()
+            break
+    for fallback, inning in enumerate(payload.get('innings') or [], start=1):
+        if (not isinstance(inning, dict)
+                or _inning_number(inning, fallback) != inning_no):
+            continue
+        wanted = _normalized_player_name(name)
+        batter = next(
+            (row for row in inning.get('batting') or []
+             if isinstance(row, dict) and wanted
+             and _normalized_player_name(row.get('name')) == wanted),
+            None,
+        )
+        if batter:
+            return (f"{batter.get('name') or name} "
+                    f"{batter.get('runs', '')}({batter.get('balls', '')})").strip()
+    return name
+
+
+def _milestone_events(fixture, payload, state):
+    seen = state.get('milestones')
+    if not isinstance(seen, dict):
+        seen = {}
+    events = []
     for fallback, inning in enumerate(payload.get('innings') or [], start=1):
         if not isinstance(inning, dict):
             continue
-        if _inning_number(inning, fallback) != 2:
+        inning_no = _inning_number(inning, fallback)
+        for batter in inning.get('batting') or []:
+            if not isinstance(batter, dict) or not batter.get('name'):
+                continue
+            try:
+                runs = int(batter.get('runs') or 0)
+                balls = int(batter.get('balls') or 0)
+            except (TypeError, ValueError):
+                continue
+            identity = str(batter.get('slug') or batter.get('player_id')
+                           or batter['name']).casefold()
+            player_key = f"{inning_no}:{identity}"
+            sent = set(seen.get(player_key) or [])
+            for milestone in (50, 100):
+                if runs >= milestone and milestone not in sent:
+                    not_out = (
+                        str(batter.get('out_str') or '').strip().casefold()
+                        == 'not out'
+                    )
+                    icon = '⚪' if milestone == 50 else '🟡'
+                    label = 'Fifty' if milestone == 50 else 'Hundred'
+                    events.append({
+                        'type': 'milestone',
+                        'key': f"milestone-{inning_no}-{identity}-{milestone}",
+                        'title': _match_title(fixture),
+                        'body': f"{milestone} ({label}): {batter['name']} "
+                                f"{runs}{'*' if not_out else ''}({balls}) {icon}",
+                        'url': f"/match-{fixture.Match_No}",
+                    })
+                    sent.add(milestone)
+            if sent:
+                seen[player_key] = sorted(sent)
+    state['milestones'] = seen
+    return events
+
+
+def _innings_start_events(fixture, payload, commentary, state):
+    sent = state.get('innings_started')
+    if not isinstance(sent, dict):
+        sent = {}
+    feed_teams = {}
+    for side in payload.get('score_strip') or []:
+        if not isinstance(side, dict):
+            continue
+        name = side.get('name') or side.get('p_name') or side.get('short_name')
+        team_id = side.get('team_id')
+        if team_id is not None and name:
+            feed_teams[str(team_id)] = _team_short(name, fixture, payload)
+    teams = {}
+    for fallback, inning in enumerate(payload.get('innings') or [], start=1):
+        if isinstance(inning, dict):
+            inning_no = _inning_number(inning, fallback)
+            team_id = inning.get('batting_team_id')
+            teams[inning_no] = (_team_short(team_id, fixture, payload)
+                                or feed_teams.get(str(team_id), ''))
+    for fallback, response in enumerate(commentary or [], start=1):
+        inning = response.get('inning') if isinstance(response, dict) else None
+        if isinstance(inning, dict):
+            inning_no = _inning_number(inning, fallback)
+            team_id = inning.get('battingTeamId')
+            teams.setdefault(
+                inning_no,
+                _team_short(team_id, fixture, payload)
+                or feed_teams.get(str(team_id), ''),
+            )
+    events = []
+    for inning_no, marker, over_no, ball in _commentary_balls(commentary):
+        if inning_no not in (1, 2):
             continue
         try:
-            started = (float(inning.get('runs') or 0) > 0
-                       or float(inning.get('overs') or 0) > 0
-                       or bool(inning.get('batting')))
+            ball_no = int(ball.get('ballNumber') or 0)
+            over_number = int(over_no or 0)
         except (TypeError, ValueError):
-            started = bool(inning.get('batting'))
-        if not started:
             continue
-        team = _team_label(inning.get('batting_team_id'), fixture)
-        return {
+        if over_number != 1 or (ball_no != 1 and marker != 1):
+            continue
+        inning_key = str(inning_no)
+        if sent.get(inning_key):
+            continue
+        ordinal = num_suffix(inning_no)
+        team = teams.get(inning_no)
+        body = (f"INN START: {ordinal} Inns - {team} starting 🏏"
+                if team else f"INN START: {ordinal} Inns starting 🏏")
+        events.append({
             'type': 'innings',
-            'key': 'innings-2',
-            'title': f"{_match_title(fixture)}: second innings",
-            'body': f"The second innings has started{': ' + team + ' batting' if team else ''}.",
+            'key': f"innings-start-{inning_no}",
+            'title': _match_title(fixture),
+            'body': body,
             'url': f"/match-{fixture.Match_No}",
-        }
-    return None
+        })
+        sent[inning_key] = True
+    state['innings_started'] = sent
+    return events
 
 
 def _event_payloads(fixture, payload, commentary, state):
     events = []
     for key, event in (
         ('toss', _toss_event(fixture, payload)),
-        ('innings_2', _new_innings_event(fixture, payload)),
         ('result', _result_event(fixture, payload)),
     ):
         if event and not state.get(key):
             state[key] = True
             events.append(event)
+    events.extend(_milestone_events(fixture, payload, state))
+    events.extend(_innings_start_events(fixture, payload, commentary, state))
 
     balls = _commentary_balls(commentary)
     if not balls:
@@ -276,19 +450,12 @@ def _event_payloads(fixture, payload, commentary, state):
             None,
         )
         if ball.get('isWicket'):
-            message = next(
-                (str(comment.get('message') or '') for comment in comments
-                 if 'out!' in str(comment.get('message') or '').casefold()),
-                '',
-            )
-            body = f"WICKET! {message}" if message else "A wicket has fallen."
-            score = _score_strip_text(payload)
-            if score:
-                body += f" Current score: {score}."
+            batter = _wicket_batter(payload, inning_no, comments)
+            body = f"WICKET: {batter} 🔴" if batter else "WICKET: A wicket has fallen 🔴"
             events.append({
                 'type': 'wicket',
                 'key': f"wicket-{inning_no}-{marker}",
-                'title': f"{_match_title(fixture)} wicket",
+                'title': _match_title(fixture),
                 'body': body[:220],
                 'url': f"/match-{fixture.Match_No}",
             })
@@ -304,7 +471,7 @@ def _event_payloads(fixture, payload, commentary, state):
             events.append({
                 'type': 'over',
                 'key': f"over-{inning_no}-{over_no or marker}",
-                'title': f"{_match_title(fixture)} over {over_no} update",
+                'title': _match_title(fixture),
                 'body': ' | '.join(parts) or str(over_comment.get('message') or '')[:220],
                 'url': f"/match-{fixture.Match_No}",
             })
@@ -403,14 +570,12 @@ def _poll_fixture(fixture, now):
     start_alert_at = start - timedelta(minutes=5)
     if (not state.get('starting')
             and start_alert_at <= now.astimezone(tz) < start):
+        match_number = str(fixture.Match_No)
         events.append({
             'type': 'starting',
             'key': 'starting-5m',
-            'title': f"{_match_title(fixture)} starts in 5 minutes",
-            'body': (f"{_match_title(fixture)}: "
-                     f"{full_name.get(fixture.Team_A, fixture.Team_A)} vs "
-                     f"{full_name.get(fixture.Team_B, fixture.Team_B)} "
-                     "starts in 5 minutes."),
+            'title': _match_title(fixture),
+            'body': f"MATCH START: Match {match_number} starts in 5 minutes",
             'url': f"/match-{fixture.Match_No}",
         })
         state['starting'] = True
@@ -498,8 +663,6 @@ def run_notification_monitor():
         now = _utcnow()
         fixtures = Fixture.query.all()
         for fixture in fixtures:
-            if not str(fixture.Match_No).isdigit():
-                continue
             if fixture.Team_A == 'TBA' or fixture.Team_B == 'TBA':
                 continue
             start = _fixture_start(fixture)

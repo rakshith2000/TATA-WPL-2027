@@ -4,6 +4,9 @@
   var panel = document.getElementById('pushSettings');
   if (!panel) return;
 
+  var bell = document.getElementById('pushBell');
+  var bellIcon = document.getElementById('pushBellIcon');
+  var closeButton = document.getElementById('pushClose');
   var statusEl = document.getElementById('pushStatus');
   var enableButton = document.getElementById('pushEnable');
   var disableButton = document.getElementById('pushDisable');
@@ -83,6 +86,12 @@
     enableButton.hidden = !!subscription;
     disableButton.hidden = !subscription;
     enableButton.disabled = !config || !config.enabled;
+    bell.classList.toggle('is-subscribed', !!subscription);
+    bellIcon.textContent = subscription ? 'notifications' : 'notifications_none';
+    bell.setAttribute(
+      'aria-label',
+      subscription ? 'Notification settings, enabled' : 'Notification settings, not enabled'
+    );
   }
 
   function load() {
@@ -121,6 +130,18 @@
         setStatus(error.message || 'Could not initialize notifications.');
       });
   }
+
+  bell.addEventListener('click', function () {
+    if (typeof panel.showModal === 'function') panel.showModal();
+  });
+
+  closeButton.addEventListener('click', function () {
+    panel.close();
+  });
+
+  panel.addEventListener('click', function (event) {
+    if (event.target === panel) panel.close();
+  });
 
   enableButton.addEventListener('click', function () {
     if (!config || !config.enabled) return;

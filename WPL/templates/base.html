@@ -117,10 +117,23 @@
           </li>
         </ul>
         <form class="form-inline my-2 my-lg-0">
-          <details class="push-settings" id="pushSettings">
-            <summary>Notifications</summary>
-            <div class="push-settings__panel">
-              <p id="pushStatus" role="status">Checking notification support…</p>
+          <button type="button" class="push-bell" id="pushBell"
+                  aria-label="Notification settings" aria-haspopup="dialog"
+                  aria-controls="pushSettings">
+            <span class="material-icons-round" id="pushBellIcon" aria-hidden="true">notifications_none</span>
+          </button>
+          <dialog class="push-modal" id="pushSettings" aria-labelledby="pushTitle">
+            <div class="push-modal__header">
+              <div>
+                <h2 id="pushTitle">Match notifications</h2>
+                <p id="pushStatus" role="status">Checking notification support…</p>
+              </div>
+              <button type="button" class="push-modal__close" id="pushClose"
+                      aria-label="Close notification settings">
+                <span class="material-icons-round" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <div class="push-modal__body">
               <fieldset>
                 <legend>Notify me about</legend>
                 <label><input type="checkbox" data-alert="toss" checked> Toss update</label>
@@ -128,8 +141,11 @@
                 <label><input type="checkbox" data-alert="over" checked> End-of-over score and stats</label>
                 <label><input type="checkbox" data-alert="wicket" checked> Wickets</label>
                 <label><input type="checkbox" data-alert="innings" checked> Second innings starts</label>
+                <label><input type="checkbox" data-alert="milestone" checked> Batter milestones (50, 100)</label>
                 <label><input type="checkbox" data-alert="result" checked> Match result</label>
               </fieldset>
+            </div>
+            <div class="push-modal__actions">
               <button type="button" class="outline-btn outline-btn--accent" id="pushEnable" disabled>
                 Enable notifications
               </button>
@@ -137,7 +153,7 @@
                 Turn off
               </button>
             </div>
-          </details>
+          </dialog>
           {% if not current_user.is_authenticated %}
           <a href="{{ url_for('auth.login') }}" class="outline-btn outline-btn--white">Login</a>
           {% endif %}
