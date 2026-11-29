@@ -212,7 +212,7 @@ def _toss_event(fixture, payload):
         'key': 'toss',
         'title': _match_title(fixture),
         'body': f"TOSS: {team} opt to {verb} 🏏",
-        'url': f"/match-{fixture.Match_No}",
+        'url': f"/match-{fixture.Match_No}/FRScore",
     }
 
 
@@ -243,7 +243,7 @@ def _result_event(fixture, payload):
         'key': 'result',
         'title': _match_title(fixture),
         'body': f"COMPLETED: {result} 🏆"[:220],
-        'url': f"/match-{fixture.Match_No}",
+        'url': f"/match-{fixture.Match_No}/FRScore",
     }
 
 
@@ -343,7 +343,7 @@ def _milestone_events(fixture, payload, state):
                         'title': _match_title(fixture),
                         'body': f"{milestone} ({label}): {batter['name']} "
                                 f"{runs}{'*' if not_out else ''}({balls}) {icon}",
-                        'url': f"/match-{fixture.Match_No}",
+                        'url': f"/match-{fixture.Match_No}/FRScore",
                     })
                     sent.add(milestone)
             if sent:
@@ -404,7 +404,7 @@ def _innings_start_events(fixture, payload, commentary, state):
             'key': f"innings-start-{inning_no}",
             'title': _match_title(fixture),
             'body': body,
-            'url': f"/match-{fixture.Match_No}",
+            'url': f"/match-{fixture.Match_No}/FRScore",
         })
         sent[inning_key] = True
     state['innings_started'] = sent
@@ -457,7 +457,7 @@ def _event_payloads(fixture, payload, commentary, state):
                 'key': f"wicket-{inning_no}-{marker}",
                 'title': _match_title(fixture),
                 'body': body[:220],
-                'url': f"/match-{fixture.Match_No}",
+                'url': f"/match-{fixture.Match_No}/FRScore",
             })
         if over_comment:
             summary = _score_strip_text(payload)
@@ -473,7 +473,7 @@ def _event_payloads(fixture, payload, commentary, state):
                 'key': f"over-{inning_no}-{over_no or marker}",
                 'title': _match_title(fixture),
                 'body': ' | '.join(parts) or str(over_comment.get('message') or '')[:220],
-                'url': f"/match-{fixture.Match_No}",
+                'url': f"/match-{fixture.Match_No}/FRScore",
             })
 
     if first_observation:
@@ -576,7 +576,7 @@ def _poll_fixture(fixture, now):
             'key': 'starting-5m',
             'title': _match_title(fixture),
             'body': f"MATCH START: Match {match_number} starts in 5 minutes",
-            'url': f"/match-{fixture.Match_No}",
+            'url': f"/match-{fixture.Match_No}/FRScore",
         })
         state['starting'] = True
 

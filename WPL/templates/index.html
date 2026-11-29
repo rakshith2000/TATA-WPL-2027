@@ -136,7 +136,7 @@
     {%- set score = fixture['A_info' if side == 'A' else 'B_info'] if fixture else none -%}
     {%- set label = teams.get(team, team) if team != 'TBA' else placeholder -%}
     <a class="slot{{ ' filled' if team != 'TBA' }}{{ ' is-winner' if winner == team }}{{ ' is-loser' if winner and winner != team }}"
-       href="{{ url_for('main.match', match=fixture.Match_No) if fixture else url_for('main.displayFR') }}"
+       href="{{ url_for('main.FRScore', match=fixture.Match_No) if fixture else url_for('main.displayFR') }}"
        data-team="{{ team if team != 'TBA' else '' }}"
        aria-label="{{ label }}, {{ match_label }}. Open match centre."
        title="{{ label }} — {{ match_label }}">
@@ -262,7 +262,7 @@
                             {% else %}
                             <p class="hm-featured__status">{{ match.Result or 'Match complete' }}</p>
                             {% endif %}
-                            <a class="hm-featured__cta" href="{{ url_for('main.match', match=match.Match_No) }}">
+                            <a class="hm-featured__cta" href="{{ url_for('main.FRScore', match=match.Match_No) }}">
                                 Match centre<span class="material-icons-round">arrow_forward</span>
                             </a>
                         </div>

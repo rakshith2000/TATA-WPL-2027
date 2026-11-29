@@ -18,7 +18,7 @@ from WPL.models import PushSubscription
 
 def _test_events():
     title = '[TEST] BLR-W vs MUM-W, 1st Match'
-    url = '/match-1'
+    url = '/match-1/FRScore'
     samples = (
         ('toss', 'TOSS: ENG opt to Bat 🏏'),
         ('starting', 'MATCH START: Match 1 starts in 5 minutes'),
