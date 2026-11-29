@@ -108,7 +108,7 @@ function renderTabLive(data) {
             if (!p || !p.name) return;
             const s = p.stats || {};
             bowlRows += '<tr>' +
-                          '<td>' + MX.playerLink(p, i === 0 ? '/static/images/Ball.svg' : '') + '</td>' +
+                          '<td>' + MX.playerLink(p, i === 0 ? '/static/images/ball.svg' : '') + '</td>' +
                           '<td>' + esc(s.overs) + '</td><td>' + esc(s.maiden_overs) + '</td>' +
                           '<td>' + esc(s.runs) + '</td><td><b>' + esc(s.wickets) + '</b></td>' +
                           '<td>' + esc(s.economy) + '</td>' +
