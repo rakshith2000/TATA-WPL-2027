@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
 
     event.waitUntil(self.registration.showNotification(message.title || 'WPL update', {
         body: message.body || 'There is a new match update.',
-        icon: '/static/images/icons/icon-192.png',
-        badge: '/static/images/icons/icon-192.png',
+        //icon: '/static/images/icons/icon-48.png',
+        //badge: '/static/images/icons/icon-48.png',
         image: '/static/images/icons/icon-192.png',
         tag: message.tag || undefined,
         data: { url: message.url || '/' }
