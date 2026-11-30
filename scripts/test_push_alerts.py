@@ -24,13 +24,18 @@ def _test_events():
         ('starting', 'MATCH START: Match 1 starts in 5 minutes'),
         ('innings', 'INN START: 1st Inns - AUS starting 🏏'),
         (
-            'over',
-            'ENG: 145/3 (18.2 ov) | Batters: Batter One 72 (48), '
-            'Batter Two 21 (14) | Bowler: Bowler One 1/28 (3.2 ov, Econ 8.40)',
+            'over (1st innings)',
+            'RCB: 124/2 (11.4) | RCB opt to Bat, Batter One 17(12), '
+            'Batter Two 18(9), Partnership 23(10)',
+        ),
+        (
+            'over (2nd innings)',
+            'RCB: 124/2 (11.4) | RCB need 34 runs in 21 balls, '
+            'Batter One 17(12), Batter Two 18(9), Partnership 23(10)',
         ),
         ('wicket', 'WICKET: Batter One 72(49) 🔴'),
-        ('milestone', '50 (Fifty): Batter One 50*(32) ⚪'),
-        ('milestone', '100 (Hundred): Batter Two 100*(58) 🟡'),
+        ('milestone', 'FIFTY: Batter One 50*(32) ⚪'),
+        ('milestone', 'CENTURY: Batter Two 100*(58) 🟡'),
         ('result', 'COMPLETED: ENG won by 7 runs 🏆'),
     )
     run_id = uuid.uuid4().hex
@@ -45,7 +50,7 @@ def _test_events():
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Send eight clearly labeled test push alerts to one subscriber.'
+        description='Send nine clearly labeled test push alerts to one subscriber.'
     )
     parser.add_argument(
         '--subscriber-id',
@@ -93,7 +98,7 @@ def main():
             print(f'\n[{alert_type}] {payload["title"]}\n{payload["body"]}')
 
         print(
-            '\nThis sends all eight test alerts directly to this subscriber, '
+            '\nThis sends all nine test alerts directly to this subscriber, '
             'including alert types disabled in its preferences. It does not '
             'change subscriptions, preferences, or match notification state.'
         )

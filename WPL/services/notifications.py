@@ -126,6 +126,9 @@ def _score_strip_text(payload):
                 side.get('team_id') or side.get('name') or side.get('short_name'),
                 payload=payload,
             )
+            overs = _score_overs(side)
+            if score and overs and '(' not in score:
+                score = f"{score} ({overs})"
             return f"{name}: {score}" if name and score else score
     for side in payload.get('score_strip') or []:
         score = (side.get('score') or '').replace('*', '').strip()
@@ -134,7 +137,20 @@ def _score_strip_text(payload):
                 side.get('team_id') or side.get('name') or side.get('short_name'),
                 payload=payload,
             )
+            overs = _score_overs(side)
+            if overs and '(' not in score:
+                score = f"{score} ({overs})"
             return f"{name}: {score}" if name else score
+    return ''
+
+
+def _score_overs(side):
+    for key in ('overs', 'over', 'overs_completed', 'overs_text'):
+        value = side.get(key)
+        if isinstance(value, dict):
+            value = value.get('display') or value.get('overs')
+        if value not in (None, ''):
+            return str(value).strip().removesuffix(' ov')
     return ''
 
 
@@ -149,10 +165,61 @@ def _current_batter_summary(payload):
             continue
         stats = player.get('stats') or {}
         items.append(
-            f"{player['name']} {stats.get('runs', 0)} "
+            f"{player['name']} {stats.get('runs', 0)}"
             f"({stats.get('balls', 0)})"
         )
     return ', '.join(items)
+
+
+def _partnership_summary(payload):
+    candidates = [payload, payload.get('now_batting')]
+    candidates.extend(
+        inning for inning in payload.get('innings') or []
+        if isinstance(inning, dict)
+    )
+    candidates.extend(
+        side for side in payload.get('score_strip') or []
+        if isinstance(side, dict) and side.get('currently_batting')
+    )
+    for candidate in candidates:
+        if not isinstance(candidate, dict):
+            continue
+        partnership = next(
+            (value for key, value in candidate.items()
+             if 'partnership' in key.casefold()),
+            None,
+        )
+        if isinstance(partnership, dict):
+            stats = partnership.get('stats') or partnership
+            runs = stats.get('runs', stats.get('run', ''))
+            balls = stats.get('balls', stats.get('ball', ''))
+            if runs != '' and balls != '':
+                return f"Partnership {runs}({balls})"
+        elif isinstance(partnership, str) and partnership.strip():
+            return f"Partnership {partnership.strip()}"
+
+        runs = candidate.get('partnership_runs')
+        balls = candidate.get('partnership_balls')
+        if runs is not None and balls is not None:
+            return f"Partnership {runs}({balls})"
+    return ''
+
+
+def _over_info(payload, inning_no):
+    candidates = [
+        str(payload.get(key) or '').strip()
+        for key in ('info', 'secondary_info')
+    ]
+    candidates = [value for value in candidates if value]
+    if inning_no >= 2:
+        chase = next(
+            (value for value in candidates
+             if re.search(r'\bneed\b.*\bruns?\b', value, re.IGNORECASE)),
+            None,
+        )
+        if chase:
+            return chase
+    return candidates[0] if candidates else ''
 
 
 def _current_bowler_summary(payload, commentary_ball=None):
@@ -336,12 +403,12 @@ def _milestone_events(fixture, payload, state):
                         == 'not out'
                     )
                     icon = '⚪' if milestone == 50 else '🟡'
-                    label = 'Fifty' if milestone == 50 else 'Hundred'
+                    label = 'FIFTY' if milestone == 50 else 'CENTURY'
                     events.append({
                         'type': 'milestone',
                         'key': f"milestone-{inning_no}-{identity}-{milestone}",
                         'title': _match_title(fixture),
-                        'body': f"{milestone} ({label}): {batter['name']} "
+                        'body': f"{label}: {batter['name']} "
                                 f"{runs}{'*' if not_out else ''}({balls}) {icon}",
                         'url': f"/match-{fixture.Match_No}/FRScore",
                     })
@@ -462,17 +529,17 @@ def _event_payloads(fixture, payload, commentary, state):
         if over_comment:
             summary = _score_strip_text(payload)
             batters = _current_batter_summary(payload)
-            bowler = _current_bowler_summary(payload, ball)
-            parts = [summary] if summary else []
-            if batters:
-                parts.append(f"Batters: {batters}")
-            if bowler:
-                parts.append(f"Bowler: {bowler}")
+            partnership = _partnership_summary(payload)
+            info = _over_info(payload, inning_no)
+            details = [value for value in (info, batters, partnership) if value]
+            body = summary
+            if details:
+                body += (' | ' if body else '') + ', '.join(details)
             events.append({
                 'type': 'over',
                 'key': f"over-{inning_no}-{over_no or marker}",
                 'title': _match_title(fixture),
-                'body': ' | '.join(parts) or str(over_comment.get('message') or '')[:220],
+                'body': body or str(over_comment.get('message') or '')[:220],
                 'url': f"/match-{fixture.Match_No}/FRScore",
             })
 
