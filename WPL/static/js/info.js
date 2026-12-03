@@ -78,7 +78,7 @@ function renderTabInfo(data) {
                 row('sports', 'On-field umpires', esc(onField)) +
                 row('videocam', 'Third umpire', esc(third)) +
                 row('gavel', 'Match referee', esc(dt3.referee || 'TBA')) +
-                row('live_tv', 'TV &amp; streaming', 'Star Sports Network', 'JioHotstar') +
+                row('live_tv', 'TV & streaming', 'Star Sports Network', 'JioHotstar') +
               '</div>' +
             '</div>';
 

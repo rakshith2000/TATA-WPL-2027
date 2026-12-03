@@ -14,16 +14,8 @@
     "live": {
       "prefix": "https://cmc2.sportskeeda.com/live-cricket-score/",
       "suffix": "/ajax",
-      "slug": "wpl-2027",
-      "swap_sides": [
-        2,
-        7,
-        9,
-        10,
-        15,
-        16,
-        18
-      ]
+      "slug": "wpl-2027t20",
+      "swap_sides": []
     },
     "stats": "https://ipl-stats-sports-mechanic.s3.ap-south-1.amazonaws.com/wpl/feeds/stats/",
     "player_stats": "https://ipl-stats-sports-mechanic.s3.ap-south-1.amazonaws.com/wpl/feeds/stats/player/",

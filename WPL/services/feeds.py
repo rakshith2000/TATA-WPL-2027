@@ -6,6 +6,7 @@ from .. import db
 from ..config import (full_name2, liveURL_Prefix, liveURL_Suffix, liveURL_Slug,
                       liveURL_Swaps)
 from .players import find_player
+from ..utils.formatting import num_suffix
 
 def render_live_URL(tA, tB, mn, dt):
     """The sportskeeda ajax URL for one fixture.
@@ -23,7 +24,7 @@ def render_live_URL(tA, tB, mn, dt):
         tA, tB = tB, tA
     teamAB = full_name2[tA].replace(" ", "-").lower() + "-vs-" + full_name2[tB].replace(" ", "-").lower()
     if mn.isdigit():
-        matchNo = "match-" + mn
+        matchNo = num_suffix(int(mn)) + "-match" #OLD - "match-" + mn
     elif tA != "TBA" and tB != "TBA":
         matchNo = mn.lower().replace(' ', '-')
     else:
