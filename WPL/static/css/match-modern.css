@@ -1929,24 +1929,44 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
 
 .mxg-wrap { --mxg-surface: #381a2b; }
 
-/* the innings filter — one row, above everything it scopes */
-.mxg-filter {
-  display: flex;
-  flex-wrap: wrap;
+.mxg-head__title {
+  display: inline-flex;
   align-items: center;
-  gap: 6px 12px;
-  margin-top: 14px;
+  gap: 10px;
+  white-space: nowrap;
 }
 
-.mxg-filter__label {
+.mxg-card__head--innings {
+  position: relative;
+  flex-wrap: nowrap;
+}
+
+.mxg-head__innings {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+.mxg-head__innings .mx-subtabs {
+  justify-content: flex-start;
+  gap: 5px;
+  margin-top: 0;
+}
+
+.mxg-head__innings .mx-subtab {
+  gap: 5px;
+  padding: 5px 10px;
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--mx-ink-3);
 }
 
-.mxg-filter .mx-subtabs { margin-top: 0; }
+.mxg-head__innings .mx-subtab__crest { width: 16px; height: 16px; }
+
+.mxg-card__head--innings > small {
+  flex: none;
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
 
 .mxg-card .mx-card__head small {
   font-family: 'Inter', sans-serif;
@@ -1959,12 +1979,23 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
 
 /* --- legend: always there for two series, never colour on its own --------- */
 
-.mxg-legend {
+.mxg-team-row {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  padding: 10px 16px 0;
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 16px 0;
 }
+
+.mxg-team-row .mxg-legend {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  column-gap: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.mxg-team-row .mxg-legend__item + .mxg-legend__item { margin-left: 22px; }
 
 .mxg-legend__item {
   display: inline-flex;
@@ -1973,10 +2004,8 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   font-size: 11.5px;
   font-weight: 700;
   color: var(--mx-ink-2);
-  transition: opacity 180ms var(--mx-ease);
 }
 
-.mxg-legend__item.is-quiet { opacity: 0.5; }
 .mxg-legend__item img { width: 16px; height: 16px; object-fit: contain; }
 
 .mxg-legend__line {
@@ -1984,6 +2013,63 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   height: 2px;
   border-radius: 2px;
   background: var(--c, var(--mx-cyan));
+}
+
+.mxg-wicket-box {
+  position: absolute;
+  top: calc(50% + 3px);
+  left: 50%;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 6px 9px;
+  border: 1px solid rgba(232, 62, 78, 0.38);
+  border-radius: 10px;
+  background: rgba(165, 28, 48, 0.15);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  z-index: 1;
+  font-size: 11.5px;
+}
+
+.mxg-wicket-box[hidden] { display: none; }
+
+.mxg-wicket-box__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+  background: #d83a4c;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.mxg-wicket-box__player {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mx-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mxg-wicket-box__player img {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.mxg-wicket-box__divider {
+  color: var(--mx-ink-3);
+  font-weight: 700;
 }
 
 /* --- the plot itself ------------------------------------------------------ */
@@ -2128,11 +2214,9 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
 .mxg-prog__inn {
   padding: 4px 0 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  transition: opacity 180ms var(--mx-ease);
 }
 
 .mxg-prog__inn:last-child { border-bottom: 0; padding-bottom: 4px; }
-.mxg-prog__inn.is-quiet { opacity: 0.52; }
 
 .mxg-prog__head {
   display: flex;
@@ -2504,6 +2588,16 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   /* the phase card's subtitle is the one that pushes its head onto two lines */
   .mxg-card[data-chart="prog"] .mx-card__head small { display: none; }
 
+  .mxg-card__head--innings { flex-wrap: wrap; }
+  .mxg-head__innings {
+    order: 3;
+    position: static;
+    flex: 0 0 100%;
+    margin: 0;
+    transform: none;
+  }
+  .mxg-head__innings .mx-subtabs { justify-content: center; }
+
   .mxg-fig { padding: 10px 10px 6px; }
   .mxg-fig--flat .mxg-cap { padding-inline: 12px; }
   .mxg-legend { gap: 6px 14px; padding: 9px 12px 0; }
@@ -2531,8 +2625,6 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
 @media (max-width: 420px) {
   .mx-tab { padding: 0 8px; font-size: 10.5px; }
 
-  .mxg-filter { gap: 5px 9px; }
-  .mxg-filter__label { font-size: 9px; letter-spacing: 0.1em; }
   .mxg-fig { padding: 8px 6px 6px; }
   .mxg-phase { gap: 7px; padding: 6px 10px; }
   .mxg-phase__ov { width: 33px; font-size: 10px; }

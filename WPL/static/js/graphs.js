@@ -225,7 +225,23 @@
   /* The feed hands an over's deliveries back newest first. */
   function chrono(over) { return (over.balls || []).slice().reverse(); }
 
-  function innModel(src, abv, full) {
+  function wicketNames(inn) {
+    var falls = inn && inn.fall_of_wickets;
+    if (Array.isArray(falls)) {
+      return falls.map(function (fall) {
+        return typeof fall === 'string' ? fall : fall && (fall.name || fall.player || '');
+      });
+    }
+    if (typeof falls !== 'string' || !falls.trim()) return [];
+    return falls.split('),').map(function (fall) {
+      var open = fall.indexOf('('), close = fall.lastIndexOf(')');
+      if (open < 0) return '';
+      var parts = fall.slice(open + 1, close < 0 ? undefined : close).split(',');
+      return parts.length > 1 ? parts.slice(0, -1).join(',').trim() : '';
+    });
+  }
+
+  function innModel(src, abv, full, scorecardInn) {
     var MX = window.MX;
     var inn = src && src.inning;
     if (!inn || !Array.isArray(inn.overs) || !inn.overs.length) return null;
@@ -237,10 +253,12 @@
     if (!overs.length) return null;
 
     var rows = [];                        /* one per over */
-    var trail = [{ x: 0, y: 0 }];         /* cumulative runs, a point per delivery */
+    var trail = [{ x: 0, y: 0, down: 0, runs: 0, delivery: 0, legal: true }];
+                                           /* cumulative runs, a point per delivery */
     var rates = [];                       /* cumulative run rate, a point per over */
     var falls = [];                       /* every wicket, in order */
     var byOver = [{ runs: 0, wkts: 0, rate: 0 }];   /* what the crosshair reads */
+    var names = wicketNames(scorecardInn);
     var running = 0, down = 0;
 
     overs.forEach(function (o) {
@@ -252,15 +270,21 @@
       var at = end - runs;
       var legal = 0, wkts = 0;
 
-      balls.forEach(function (b) {
-        at += MX.ballRuns(b);
+      balls.forEach(function (b, i) {
+        var ballRuns = MX.ballRuns(b);
+        at += ballRuns;
         if (!b.isWide && !b.isNoBall) legal++;
         var x = (o.overNumber - 1) + Math.min(legal, 6) / 6;
-        trail.push({ x: x, y: at });
+        var player = '';
         if (b.isWicket) {
           wkts++;
-          falls.push({ x: x, y: at, over: o.overNumber, down: down + wkts });
+          player = names[down + wkts - 1] || '';
+          falls.push({ x: x, y: at, over: o.overNumber, ball: legal, delivery: i + 1,
+                       down: down + wkts, player: player });
         }
+        trail.push({ x: x, y: at, over: o.overNumber, ball: legal, delivery: i + 1,
+                     legal: !b.isWide && !b.isNoBall, runs: ballRuns,
+                     down: down + wkts, wicket: !!b.isWicket, player: player });
       });
 
       trail[trail.length - 1].y = end;     /* pin the over back onto the feed */
@@ -535,7 +559,7 @@
     }
   };
 
-  function lineChart(models, colours, pick, w, M, spec) {
+  function lineChart(models, colours, w, M, spec) {
     /* padR clears the "Ov" caption, which rides the over-number baseline */
     var padL = M.padL, padR = 30;
     var padT = Math.round(M.dot + M.font + 16);
@@ -558,15 +582,9 @@
       g += label(x(ov), padT + plotH + M.font + 9, String(ov), { size: M.font });
     }
 
-    /* the innings the reader is not on is drawn first and stays quiet behind */
-    var order = [];
-    for (var s = 0; s < models.length; s++) if (s !== pick) order.push(s);
-    order.push(pick);
-
     var ends = [];
-    order.forEach(function (i) {
-      var m = models[i], colour = colours[i];
-      var on = models.length < 2 || i === pick;
+    models.forEach(function (m, i) {
+      var colour = colours[i];
       var pts = spec.series(m);
       if (!pts.length) return;
 
@@ -574,17 +592,17 @@
         return (k ? 'L' : 'M') + n2(x(p.x)) + ' ' + n2(y(p.y));
       }).join('');
 
-      g += tag('path', { d: d, fill: 'none', stroke: colour, 'stroke-width': on ? 2.5 : 2,
+      g += tag('path', { d: d, fill: 'none', stroke: colour, 'stroke-width': 2.5,
                          'stroke-linejoin': 'round', 'stroke-linecap': 'round',
-                         opacity: on ? 1 : 0.42 });
+                         opacity: 1 });
 
       var tip = spec.endAt(m);
       var marks = '';
       spec.marks(m).forEach(function (f) { marks += dot(x(f.x), y(f.y), M.dot, colour); });
       marks += dot(x(tip.x), y(tip.y), M.dot + 1.5, colour);
-      g += tag('g', { opacity: on ? 1 : 0.42 }, marks);
+      g += tag('g', { opacity: 1 }, marks);
 
-      ends.push({ x: x(tip.x), y: y(tip.y), m: m, on: on });
+      ends.push({ x: x(tip.x), y: y(tip.y), m: m });
     });
 
     /* Direct end labels, but only while the two ends are far enough apart to
@@ -599,7 +617,7 @@
         g += label(near ? e.x - M.dot - 4 : e.x + M.dot + 4, e.y - M.dot - 6,
                    spec.endText(e.m),
                    { anchor: near ? 'end' : 'start', size: M.font, weight: 700,
-                     fill: e.on ? INK2 : INK3 });
+                     fill: INK2 });
       });
     }
 
@@ -624,7 +642,7 @@
      reflows at any width for free.
      ---------------------------------------------------------------------- */
 
-  function progression(models, colours, pick) {
+  function progression(models, colours) {
     var esc = window.MX.esc;
     /* one scale across both innings, or the two blocks are not comparable */
     var widest = models.reduce(function (a, m) {
@@ -632,7 +650,6 @@
     }, 1);
 
     return '<div class="mxg-prog">' + models.map(function (m, i) {
-      var on = models.length < 2 || i === pick;
       var colour = colours[i];
 
       var rows = phases(m).map(function (p) {
@@ -665,7 +682,7 @@
                '</div>';
       }).join('');
 
-      return '<section class="mxg-prog__inn' + (on ? '' : ' is-quiet') + '">' +
+      return '<section class="mxg-prog__inn">' +
                '<h4 class="mxg-prog__head">' +
                  '<img src="/static/images/squad_logos/' + encodeURIComponent(m.abv) + '.png" ' +
                       'alt="" onerror="this.remove();">' +
@@ -728,7 +745,7 @@
        scorecard, the commentary and the overs list instead. */
     var models = [];
     MX.inningsPanes(data).slice(0, 2).forEach(function (p, i) {
-      var m = innModel(p.src, p.abv || 'Inn ' + (i + 1), p.full);
+      var m = innModel(p.src, p.abv || 'Inn ' + (i + 1), p.full, p.inn);
       /* an innings with no feed yet drops out, so each model carries its own
          pane rather than the two lists being matched up again by index */
       if (m) { m.pane = p; models.push(m); }
@@ -755,30 +772,30 @@
     var panes = models.map(function (m) {
       return { key: m.pane.key, abv: m.abv, label: m.pane.label, live: m.pane.live };
     });
-    var pick = models.length < 2 ? 0 : panes.indexOf(MX.activePane(panes));
+    var pick = models.length < 2 ? 0 : panes.indexOf(MX.activePane(panes, standing || undefined));
     if (pick < 0) pick = models.length - 1;
 
     var colours = models.length > 1
       ? teamPair(models[0].abv, models[1].abv, brand)
       : [soloColour(models[0].abv, brand)];
 
-    /* one filter row, above everything it scopes */
-    var filter = models.length > 1
-      ? '<div class="mxg-filter">' +
-          '<span class="mxg-filter__label" id="mxgInnLabel">Innings</span>' +
-          '<div class="mx-subtabs" role="tablist" aria-labelledby="mxgInnLabel">' +
+    var innTabs = '<div class="mxg-head__innings">' +
+      (models.length > 1
+        ? '<div class="mx-subtabs" role="tablist" aria-label="Manhattan innings">' +
             panes.map(function (p, i) {
-              /* the pills keep the crest gradient the rest of the page uses */
-              return MX.subtab(p, i === pick, brand.full);
+              return MX.subtab({
+                key: p.key, abv: p.abv, full: p.full, live: p.live, label: p.abv
+              }, i === pick, brand.full);
             }).join('') +
-          '</div>' +
-        '</div>'
-      : '';
+          '</div>'
+        : '') +
+      '</div>';
 
-    var stage = function (aria) {
+    var stage = function (aria, cursorUnit) {
       return '<div class="mxg-stage">' +
                '<div class="mxg-plot" tabindex="0" role="group" aria-label="' + esc(aria) +
-                 ' Use the left and right arrow keys to step through the overs."></div>' +
+                 ' Use the left and right arrow keys to step through the ' +
+                 (cursorUnit || 'overs') + '."></div>' +
                '<div class="mxg-tip" role="status" hidden></div>' +
              '</div>';
     };
@@ -794,11 +811,13 @@
       : '';
 
     root.innerHTML =
-      '<div class="mxg-wrap" data-sig="' + esc(sig) + '">' + filter +
+      '<div class="mxg-wrap" data-sig="' + esc(sig) + '">' +
 
       '<section class="mx-card mxg-card" data-chart="manhattan">' +
-        '<div class="mx-card__head"><span class="material-icons-round">bar_chart</span>' +
-          'Manhattan<small data-readout></small></div>' +
+        '<div class="mx-card__head mxg-card__head--innings">' +
+          '<span class="mxg-head__title"><span class="material-icons-round">bar_chart</span>' +
+            '<span>Manhattan</span></span>' +
+          innTabs + '<small data-readout></small></div>' +
         '<figure class="mxg-fig">' + stage('Runs off each over.') +
           '<figcaption class="mxg-cap">Runs off every over of the selected innings.' +
             '<span class="mxg-key"><i class="mxg-key__dot"></i>wicket</span>' +
@@ -809,11 +828,12 @@
 
       '<section class="mx-card mxg-card" data-chart="worm">' +
         '<div class="mx-card__head"><span class="material-icons-round">show_chart</span>' +
-          'Worm<small data-readout></small></div>' + legend +
-        '<figure class="mxg-fig">' + stage('Cumulative runs by over.') +
-          '<figcaption class="mxg-cap">Both innings side by side — the one picked above ' +
-            'leads, the other stays for comparison. Dots mark wickets.' +
-            '<span class="mxg-hint">Tap or drag for any over</span></figcaption>' +
+          'Worm<small data-readout></small></div>' +
+        '<div class="mxg-team-row">' + legend +
+          '<div class="mxg-wicket-box" data-wicket-box hidden aria-live="polite"></div></div>' +
+        '<figure class="mxg-fig">' + stage('Cumulative runs by over and ball.', 'deliveries') +
+          '<figcaption class="mxg-cap">Both innings side by side. Dots mark wickets.' +
+            '<span class="mxg-hint">Tap or drag for any ball</span></figcaption>' +
         '</figure>' +
         '<div data-table></div>' +
       '</section>' +
@@ -822,7 +842,8 @@
          says who is ahead, this says who is going faster */
       '<section class="mx-card mxg-card" data-chart="rate">' +
         '<div class="mx-card__head"><span class="material-icons-round">speed</span>' +
-          'Run rate<small data-readout></small></div>' + legend +
+          'Run rate<small data-readout></small></div>' +
+        '<div class="mxg-team-row">' + legend + '</div>' +
         '<figure class="mxg-fig">' + stage('Run rate by over.') +
           '<figcaption class="mxg-cap">Runs per over as the innings stood at the end of ' +
             'each over — the worm above, divided by the overs it took.' +
@@ -886,16 +907,12 @@
       var card = live.root.querySelector('[data-chart="' + chart.id + '"]');
       var plot = card.querySelector('.mxg-plot');
       var width = plot.clientWidth || live.root.clientWidth || 320;
-      var drawn = lineChart(models, colours, pick, width, metrics(width), chart.spec);
+      var drawn = lineChart(models, colours, width, metrics(width), chart.spec);
 
       plot.innerHTML = drawn.svg;
       plot.__chart = { kind: chart.id, spec: chart.spec, geo: drawn.geo,
-                       models: models, colours: colours };
+                       models: models, colours: colours, pick: pick };
       card.querySelector('[data-readout]').textContent = chart.readout;
-      card.querySelectorAll('.mxg-legend__item').forEach(function (el) {
-        el.classList.toggle('is-quiet', models.length > 1 && +el.getAttribute('data-s') !== pick);
-      });
-
       var rows = [];
       for (var ov = 1; ov <= drawn.geo.xMax; ov++) {
         rows.push([ov].concat(models.map(function (m) {
@@ -908,7 +925,7 @@
 
     /* --- progression ------------------------------------------------------ */
     var pCard = live.root.querySelector('[data-chart="prog"]');
-    pCard.querySelector('[data-prog]').innerHTML = progression(models, colours, pick);
+    pCard.querySelector('[data-prog]').innerHTML = progression(models, colours);
     var pRows = [];
     models.forEach(function (m) {
       phases(m).forEach(function (p) {
@@ -940,6 +957,25 @@
       };
     }
 
+    if (chart.kind === 'worm') {
+      var selected = chart.models[chart.pick];
+      var point = selected.trail[at] || selected.trail[0];
+      return {
+        x: chart.geo.padL + (point.x / chart.geo.xMax) * chart.geo.plotW,
+        point: point,
+        head: point.over > 0
+          ? 'Over ' + point.over + '.' + point.ball
+          : 'Before a ball was bowled',
+        rows: chart.models.map(function (m, i) {
+          var sample = i === chart.pick ? point : pointAt(m, point.x);
+          return {
+            c: chart.colours[i], name: m.abv,
+            value: sample ? sample.y + '-' + sample.down : '0-0'
+          };
+        })
+      };
+    }
+
     var ov = Math.max(0, Math.min(chart.geo.xMax, at));
     return {
       x: chart.geo.padL + (ov / chart.geo.xMax) * chart.geo.plotW,
@@ -953,6 +989,62 @@
     };
   }
 
+  function pointAt(model, x) {
+    var found = model.trail[0];
+    for (var i = 1; i < model.trail.length; i++) {
+      if (model.trail[i].x > x + 1e-9) break;
+      found = model.trail[i];
+    }
+    return found;
+  }
+
+  function showWicketBox(plot, point) {
+    var chart = plot.__chart;
+    var box = plot.closest('.mxg-card').querySelector('[data-wicket-box]');
+    if (!box) return;
+    box.textContent = '';
+    var wickets = [];
+    if (point.over > 0) {
+      chart.models.forEach(function (model) {
+        model.falls.forEach(function (fall) {
+          if (fall.over === point.over && fall.ball === point.ball) {
+            wickets.push({
+              team: model.abv,
+              name: fall.player || 'Wicket ' + fall.down
+            });
+          }
+        });
+      });
+    }
+    if (!wickets.length) {
+      box.hidden = true;
+      return;
+    }
+
+    var badge = document.createElement('b');
+    badge.className = 'mxg-wicket-box__badge';
+    badge.textContent = 'W';
+    box.appendChild(badge);
+    wickets.forEach(function (wicket, i) {
+      if (i) {
+        var divider = document.createElement('span');
+        divider.className = 'mxg-wicket-box__divider';
+        divider.textContent = '|';
+        box.appendChild(divider);
+      }
+      var player = document.createElement('span');
+      player.className = 'mxg-wicket-box__player';
+      var logo = document.createElement('img');
+      logo.src = '/static/images/squad_logos/' + encodeURIComponent(wicket.team) + '.png';
+      logo.alt = '';
+      logo.onerror = function () { this.remove(); };
+      player.appendChild(logo);
+      player.appendChild(document.createTextNode(wicket.name));
+      box.appendChild(player);
+    });
+    box.hidden = false;
+  }
+
   /* Team names come off the feed, so they go in as text nodes, never markup. */
   function showTip(plot, at) {
     var tip = plot.parentNode.querySelector('.mxg-tip');
@@ -960,6 +1052,7 @@
     if (!tip || !info) return;
 
     tip.textContent = '';
+    if (plot.__chart.kind === 'worm') showWicketBox(plot, info.point);
     var head = document.createElement('b');
     head.className = 'mxg-tip__head';
     head.textContent = info.head;
@@ -1004,18 +1097,24 @@
     var r = metrics(plot.clientWidth || 320).dot + 1;
     cross.querySelectorAll('.mxg-cross__dot').forEach(function (d) {
       var m = chart.models[+d.getAttribute('data-s')];
-      var v = m ? chart.spec.valueAt(m, ov) : null;
-      if (v === null || v === undefined) { d.setAttribute('r', 0); return; }
+      var v = chart.kind === 'worm' && m
+        ? (+d.getAttribute('data-s') === chart.pick
+          ? chart.models[chart.pick].trail[at]
+          : pointAt(m, chart.models[chart.pick].trail[at].x))
+        : m ? { y: chart.spec.valueAt(m, ov) } : null;
+      if (!v || v.y === null || v.y === undefined) { d.setAttribute('r', 0); return; }
       d.setAttribute('r', n2(r));
       d.setAttribute('cx', n2(info.x));
       d.setAttribute('cy', n2(chart.geo.padT + chart.geo.plotH -
-                             (v / chart.geo.yMax) * chart.geo.plotH));
+                             (v.y / chart.geo.yMax) * chart.geo.plotH));
     });
   }
 
   function hideTip(plot) {
     var tip = plot.parentNode.querySelector('.mxg-tip');
     if (tip) tip.hidden = true;
+    var wicketBox = plot.closest('.mxg-card').querySelector('[data-wicket-box]');
+    if (wicketBox) wicketBox.hidden = true;
     [plot.querySelector('.mxg-cursor'), plot.querySelector('.mxg-cross')].forEach(function (el) {
       if (el) el.setAttribute('hidden', 'hidden');
     });
@@ -1027,6 +1126,16 @@
     var at = clientX - plot.getBoundingClientRect().left - chart.geo.padL;
     if (chart.kind === 'manhattan') {
       return Math.max(0, Math.min(chart.geo.n - 1, Math.floor(at / chart.geo.slot)));
+    }
+    if (chart.kind === 'worm') {
+      var model = chart.models[chart.pick];
+      var x = Math.max(0, Math.min(chart.geo.xMax, (at / chart.geo.plotW) * chart.geo.xMax));
+      var nearest = 0, distance = Infinity;
+      model.trail.forEach(function (point, i) {
+        var gap = Math.abs(point.x - x);
+        if (gap <= distance) { nearest = i; distance = gap; }
+      });
+      return nearest;
     }
     return Math.max(0, Math.min(chart.geo.xMax, Math.round((at / chart.geo.plotW) * chart.geo.xMax)));
   }
@@ -1091,7 +1200,9 @@
       plot.addEventListener('keydown', function (e) {
         var chart = plot.__chart;
         if (!chart) return;
-        var top = chart.kind === 'manhattan' ? chart.geo.n - 1 : chart.geo.xMax;
+        var top = chart.kind === 'manhattan' ? chart.geo.n - 1
+                : chart.kind === 'worm' ? chart.models[chart.pick].trail.length - 1
+                : chart.geo.xMax;
         if (e.key === 'Home') cursor = 0;
         else if (e.key === 'End') cursor = top;
         else if (e.key === 'ArrowRight') cursor = Math.min(top, cursor + 1);

@@ -37,12 +37,38 @@ def get_matchInfo(match):
     return serialize({'match': match, 'cd': current_date, 'dt1': MatchDT, 'dt2': MatchDT2, 'dt3': MatchLDT,
                       'tid': teamID, 'dttm': dttm, 'clr2': clr, 'fn': full_name})
 
+def _graph_fall_of_wickets(innings, squad):
+    """Resolve the feed's raw fall-of-wickets text for graph tooltips."""
+    for inn in innings:
+        falls = inn.get("fall_of_wickets")
+        if not isinstance(falls, str) or not falls.strip():
+            continue
+        bat_team = team_abbr(inn.get("batting_team_id"))
+        resolved = []
+        for item in falls.split('),'):
+            score, sep, detail = item.partition('(')
+            if not sep or ',' not in detail:
+                continue
+            name, over = detail.rsplit(',', 1)
+            name = name.strip()
+            over = over.strip().rstrip(')')
+            player = find_player(name, squad, team=bat_team)
+            resolved.append({
+                "name": player[2] if player is not None else name,
+                "team": player[3] if player is not None else bat_team,
+                "score": score.strip(),
+                "over": over,
+            })
+        inn["fall_of_wickets"] = resolved
+
 def get_matchOvers(match):
     MatchDT = db.session.execute(text('SELECT * FROM Fixture WHERE "Match_No" = :matchno'), {'matchno': match}).fetchall()
     MatchURL = render_live_URL(MatchDT[0][4], MatchDT[0][5], match, MatchDT[0][2])
     dttm = concat_DT(MatchDT[0][2], MatchDT[0][3])
     response = requests.get(MatchURL, verify=False)
     MatchLDT = response.json()
+    SquadFull = db.session.execute(text('SELECT * FROM Squad')).fetchall()
+    _graph_fall_of_wickets(MatchLDT.get("innings", []), SquadFull)
     # The scorecard feed is fetched first because it is the one that knows how
     # many innings there are: a super over adds a third and a fourth, and apiv2
     # has to be asked for each of them by number.
