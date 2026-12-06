@@ -2598,6 +2598,12 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   }
   .mxg-head__innings .mx-subtabs { justify-content: center; }
 
+  .mxg-wicket-box {
+    left: auto;
+    right: 12px;
+    transform: translateY(-50%);
+  }
+
   .mxg-fig { padding: 10px 10px 6px; }
   .mxg-fig--flat .mxg-cap { padding-inline: 12px; }
   .mxg-legend { gap: 6px 14px; padding: 9px 12px 0; }
