@@ -27,8 +27,7 @@
   var STATE = null;        /* fixtures + team colours, fetched once */
   var LAST = null;         /* the most recent simulate() answer */
   var SIMULATED_SCORES = {};
-  var BASELINE = null;     /* qualification odds before any local picks */
-  var baselineToken = 0;
+  var PREVIOUS_ODDS = null; /* odds from before the latest scenario change */
   /* How many sides reach the playoffs. The server is the authority — it
      reads it off config.json — so this is only the value to draw with
      before the first payload lands. */
@@ -156,6 +155,18 @@
     simTimer = setTimeout(runSim, immediate ? 0 : DEBOUNCE_MS);
   }
 
+  function oddsByTeam(table) {
+    var odds = {};
+    (table || []).forEach(function (r) {
+      odds[r.team] = { qual: r.qual, top1: r.top1 };
+    });
+    return odds;
+  }
+
+  function rememberCurrentOdds() {
+    if (LAST && LAST.table) PREVIOUS_ODDS = oddsByTeam(LAST.table);
+  }
+
   function runSim() {
     var token = ++simToken;
     document.body.classList.add('is-working');
@@ -168,6 +179,7 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
         if (token !== simToken) return;        /* a newer click already won */
+        if (!PREVIOUS_ODDS) PREVIOUS_ODDS = oddsByTeam(data.table);
         LAST = data;
         SIMULATED_SCORES = data.generated_scores || {};
         if (data.spots) SPOTS = data.spots;
@@ -629,16 +641,16 @@
       var cls = r.qual >= 99.5 ? ' is-safe' : (r.qual < 0.5 ? ' is-out' : '');
       if (qualified) cls += ' is-qualified';
       var metric = qualified ? r.top1 : r.qual;
-      var baselineOdds = BASELINE && BASELINE[r.team];
-      var baselineMetric = baselineOdds
-        ? (qualified ? baselineOdds.top1 : baselineOdds.qual) : null;
-      var delta = baselineMetric === null
-        ? null : Math.round((metric - baselineMetric) * 10) / 10;
+      var previousOdds = PREVIOUS_ODDS && PREVIOUS_ODDS[r.team];
+      var previousMetric = previousOdds
+        ? (qualified ? previousOdds.top1 : previousOdds.qual) : null;
+      var delta = previousMetric === null
+        ? null : Math.round((metric - previousMetric) * 10) / 10;
       var movement = delta === null
-        ? '<span class="pr-odds__delta is-flat" title="Change unavailable until baseline odds load">—</span>'
+        ? '<span class="pr-odds__delta is-flat" title="Change unavailable until the previous odds load">—</span>'
         : '<span class="pr-odds__delta ' +
             (delta > 0 ? 'is-up' : delta < 0 ? 'is-down' : 'is-flat') +
-            '" title="Change vs no-picks baseline, in percentage points" aria-label="' +
+            '" title="Change vs previous odds, in percentage points" aria-label="' +
             (delta > 0 ? 'Increase of ' : delta < 0 ? 'Decrease of ' : 'No change, ') +
             Math.abs(delta).toFixed(1) + ' percentage points">' +
             '<span class="material-icons-round">' +
@@ -745,6 +757,7 @@
 
     var pickBtn = e.target.closest('[data-pick]');
     if (pickBtn) {
+      rememberCurrentOdds();
       var no = pickBtn.getAttribute('data-pick');
       var who = pickBtn.getAttribute('data-who');
       var cur = PICKS[no] || {};
@@ -760,6 +773,7 @@
 
     var editBtn = e.target.closest('[data-edit]');
     if (editBtn) {
+      rememberCurrentOdds();
       var eno = editBtn.getAttribute('data-edit');
       PICKS[eno] = Object.assign({}, PICKS[eno], { open: true });
       save();
@@ -770,6 +784,7 @@
 
     var restoreBtn = e.target.closest('[data-restore]');
     if (restoreBtn) {
+      rememberCurrentOdds();
       var rno = restoreBtn.getAttribute('data-restore');
       delete PICKS[rno];
       delete openScores[rno];
@@ -827,6 +842,7 @@
   /* Write one figure onto a pick, clamped. Returns the value actually stored,
      which is not always the one asked for. */
   function setScore(no, side, key, value) {
+    rememberCurrentOdds();
     var pick = PICKS[no] || {};
     var raw = pick[side + '_raw'] || { runs: 0, wkts: 0, overs: 0, balls: 0 };
     var lim = LIMITS[key];
@@ -863,38 +879,11 @@
 
   function setReplay(on) {
     var changed = REPLAY !== !!on;
+    if (changed) rememberCurrentOdds();
     REPLAY = !!on;
     store(REPLAY_STORE, REPLAY);
     replayBtn.setAttribute('aria-pressed', String(REPLAY));
     banner.hidden = !REPLAY;
-    if (changed && STATE) loadBaseline();
-  }
-
-  function loadBaseline() {
-    var token = ++baselineToken;
-    BASELINE = null;
-    renderDock();
-    fetch('/api/predictor/simulate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: JSON.stringify({ picks: {}, replay: REPLAY })
-    })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (data) {
-        if (token !== baselineToken) return;
-        BASELINE = {};
-        data.table.forEach(function (r) {
-          BASELINE[r.team] = { qual: r.qual, top1: r.top1 };
-        });
-        renderDock();
-      })
-      .catch(function (err) {
-        if (token !== baselineToken) return;
-        if (window.console) console.warn('predictor baseline:', err);
-        BASELINE = null;
-        renderDock();
-      });
   }
 
   /* Open the whole season at once. Mid-season there is no sane way to do this
@@ -908,6 +897,7 @@
   });
 
   document.getElementById('prReset').addEventListener('click', function () {
+    rememberCurrentOdds();
     PICKS = {};
     impacts = {};
     openScores = {};
@@ -925,6 +915,7 @@
      rewriting those is a deliberate act, not something a sweep should do behind
      your back. Inside it, they are already set aside, so they get filled too. */
   document.getElementById('prSimulate').addEventListener('click', function () {
+    rememberCurrentOdds();
     STATE.league.forEach(function (m) {
       if ((m.played && !REPLAY) || pickOf(m.no)) return;
       var cur = PICKS[m.no] || {};
@@ -988,7 +979,6 @@
       Object.keys(PICKS).forEach(function (no) { if (!known[no]) delete PICKS[no]; });
       save();
       render();
-      loadBaseline();
       runSim();
     })
     .catch(function (err) {
