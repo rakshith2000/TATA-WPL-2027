@@ -159,8 +159,8 @@
           {% endif %}
           {% if current_user.is_authenticated %}
           <button onclick="registerBiometric()" type="button" class="outline-btn outline-btn--gray">Register Bio</button>
-          <a href="{{ url_for('main.update') }}" class="outline-btn outline-btn--accent">Update/Delete</a>
-          <a href="{{ url_for('auth.logout') }}" class="outline-btn outline-btn--danger">Log Out</a>
+          <a href="{{ url_for('main.update') }}" class="outline-btn outline-btn--accent">Update</a>
+          <a href="{{ url_for('auth.logout') }}" class="outline-btn outline-btn--danger">Sign out</a>
           {% endif %}
         </form>
       </div>
