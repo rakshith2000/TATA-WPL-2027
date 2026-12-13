@@ -284,7 +284,7 @@ body::-webkit-scrollbar-thumb {
 
 .um-btn--block { width: 100%; }
 .um-btn:active { transform: translateY(0); }
-.um-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.um-btn:focus-visible { outline: 2px solid rgba(76, 201, 240, 0.75); outline-offset: 2px; }
 .um-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
 
 /* ======================================================================
@@ -651,7 +651,7 @@ body::-webkit-scrollbar-thumb {
 
 /* keyboard focus must stay visible even though the input is hidden */
 .um-seg__opt input:focus-visible + .um-seg__body {
-  outline: 2px solid #fff;
+  outline: 2px solid rgba(76, 201, 240, 0.75);
   outline-offset: 2px;
 }
 

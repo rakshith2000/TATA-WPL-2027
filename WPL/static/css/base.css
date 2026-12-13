@@ -622,6 +622,34 @@
         }
       }
 
+      /* Pointer and touch focus should not leave a browser or white border.
+         Keyboard users retain a visible theme-colored ring. */
+      button, a, input, select, textarea, [role="button"], [role="tab"] {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button:focus:not(:focus-visible),
+      a:focus:not(:focus-visible),
+      input:focus:not(:focus-visible),
+      select:focus:not(:focus-visible),
+      textarea:focus:not(:focus-visible),
+      [role="button"]:focus:not(:focus-visible),
+      [role="tab"]:focus:not(:focus-visible) {
+        outline: none !important;
+        box-shadow: none !important;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      [role="button"]:focus-visible,
+      [role="tab"]:focus-visible {
+        outline: 2px solid rgba(76, 201, 240, 0.75) !important;
+        outline-offset: 2px;
+      }
+
       @media print {
         nav.navbar { display: none !important; }
       }

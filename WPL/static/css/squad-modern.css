@@ -952,7 +952,8 @@ body::-webkit-scrollbar-thumb {
 
 .floating-move-top-btn.is-on { opacity: 1; transform: none; pointer-events: auto; }
 .floating-move-top-btn:hover { filter: brightness(1.1); }
-.floating-move-top-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.floating-move-top-btn:focus { outline: none; }
+.floating-move-top-btn:focus-visible { outline: 2px solid rgba(76, 201, 240, 0.75); outline-offset: 3px; }
 
 /* ======================================================================
    Breakpoints

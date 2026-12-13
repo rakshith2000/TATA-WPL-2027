@@ -352,7 +352,7 @@ body {
 
 .lg-btn:active { transform: translateY(0); }
 
-.lg-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lg-btn:focus-visible { outline: 2px solid rgba(76, 201, 240, 0.75); outline-offset: 2px; }
 
 /* biometric stays disabled until an account is picked — biometricLogin()
    posts the #email value and fails silently when it's empty */

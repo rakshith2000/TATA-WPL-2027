@@ -224,7 +224,7 @@
 }
 
 .up-player input:focus-visible + .up-player__body {
-  outline: 2px solid #fff;
+  outline: 2px solid rgba(76, 201, 240, 0.75);
   outline-offset: 2px;
 }
 
