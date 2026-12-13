@@ -103,6 +103,116 @@ function renderTabScorecard(data) {
 
 /* ------------------------------------------------------------------ pieces */
 
+function computePartnerships(pane, MX) {
+    const inn = pane.src && pane.src.inning;
+    if (!inn || !Array.isArray(inn.overs)) return [];
+
+    const balls = [];
+    inn.overs.slice().sort((a, b) => (a.overNumber || 0) - (b.overNumber || 0)).forEach(over => {
+        (over.balls || []).slice().sort((a, b) => (a.ballNumber || 0) - (b.ballNumber || 0)).forEach(ball => {
+            balls.push({ over: over.overNumber, ...ball });
+        });
+    });
+    if (!balls.length) return [];
+
+    const names = {};
+    balls.forEach(ball => {
+        const comments = ball.comments || [];
+        comments.forEach(comment => {
+            const message = String(comment.message || '');
+            const match = message.match(/(?:^|\. )[^.!]*? to ([A-Z][^.]+?)\./);
+            if (match && ball.battingPlayerId != null) names[String(ball.battingPlayerId)] = match[1].trim();
+        });
+    });
+
+    const partnershipMap = new Map();
+    (pane.inn && pane.inn.batting || []).forEach((batter, index) => {
+        if (batter.name) partnershipMap.set('batting-' + index, batter.name);
+    });
+
+    function nameFor(id) {
+        if (id == null) return 'Batter';
+        if (names[String(id)]) return names[String(id)];
+        const batter = (pane.inn && pane.inn.batting || []).find(b => String(b.player_id || b.playerId) === String(id));
+        return batter ? batter.name : 'Batter';
+    }
+
+    const partnerships = [];
+    let leftId = null;
+    let rightId = null;
+    let current = null;
+
+    balls.forEach(ball => {
+        if (!current) {
+            leftId = ball.battingPlayerId != null ? String(ball.battingPlayerId) : String(ball.battingPlayerId || '1');
+            rightId = ball.nonStrikeBattingPlayerId != null ? String(ball.nonStrikeBattingPlayerId) : leftId;
+            if (ball.battingPlayerId != null && ball.nonStrikeBattingPlayerId != null && leftId !== rightId) {
+                current = {
+                    leftId: leftId,
+                    rightId: rightId,
+                    leftName: nameFor(leftId),
+                    rightName: nameFor(rightId),
+                    leftRuns: 0,
+                    rightRuns: 0,
+                    leftBalls: 0,
+                    rightBalls: 0,
+                    runs: 0,
+                    balls: 0,
+                    wicket: false
+                };
+            }
+        }
+
+        if (!current) return;
+
+        const strikerId = ball.battingPlayerId != null ? String(ball.battingPlayerId) : null;
+        if (strikerId) {
+            if (strikerId === current.leftId) {
+                current.leftRuns += Number(ball.runsScored || 0);
+                current.leftBalls += ball.isWide || ball.isNoBall ? 0 : 1;
+            } else if (strikerId === current.rightId) {
+                current.rightRuns += Number(ball.runsScored || 0);
+                current.rightBalls += ball.isWide || ball.isNoBall ? 0 : 1;
+            }
+        }
+
+        current.runs += Number(ball.runsConceded || ball.teamRuns || 0);
+        current.balls += ball.isWide || ball.isNoBall ? 0 : 1;
+
+        if (ball.isWicket) {
+            current.wicket = true;
+            partnerships.push(current);
+            current = null;
+        }
+    });
+
+    if (current) partnerships.push(current);
+    return partnerships;
+}
+
+function partnershipRow(partnership, number, maxRuns, esc) {
+    const leftWidth = maxRuns ? partnership.leftRuns / maxRuns * 50 : 0;
+    const rightWidth = maxRuns ? partnership.rightRuns / maxRuns * 50 : 0;
+    const leftName = esc(partnership.leftName);
+    const rightName = esc(partnership.rightName);
+
+    return '<div class="mx-partnership">' +
+             '<div class="mx-partnership__batter mx-partnership__batter--left">' +
+               '<b>' + leftName + '</b><span>' + partnership.leftRuns + ' (' + partnership.leftBalls + ')</span>' +
+             '</div>' +
+             '<div class="mx-partnership__middle">' +
+               '<div class="mx-partnership__score"><b>' + partnership.runs + '</b><span>(' + partnership.balls + ')</span></div>' +
+               '<div class="mx-partnership__track" aria-label="' + partnership.runs + ' run, ' + partnership.balls + ' ball partnership">' +
+                 '<i class="mx-partnership__side mx-partnership__side--left" style="width:' + leftWidth + '%"></i>' +
+                 '<i class="mx-partnership__side mx-partnership__side--right" style="width:' + rightWidth + '%"></i>' +
+               '</div>' +
+             '</div>' +
+             '<div class="mx-partnership__batter mx-partnership__batter--right">' +
+               '<b>' + rightName + '</b><span>' + partnership.rightRuns + ' (' + partnership.rightBalls + ')</span>' +
+             '</div>' +
+           '</div>';
+}
+
 function topRow(MX, player, figure, sub) {
     const team = player.team || 'NA';
     return '<a class="mx-top__row' + (team === 'NA' ? ' is-off' : '') + '" href="' +
@@ -174,6 +284,17 @@ function inningsCard(pane, dt3, MX, clr2) {
                    '</tr>';
     });
 
+    const partnerships = computePartnerships(pane, MX);
+
+    let partnershipHtml = '';
+    if (partnerships.length) {
+        const maxRuns = Math.max.apply(null, partnerships.map(p => p.runs)) || 1;
+        partnershipHtml = '<div class="mx-sub">Partnerships</div>' +
+            '<div class="mx-partnerships" style="' + MX.tint(pane.abv, clr2) + '">' +
+            partnerships.map((p, index) => partnershipRow(p, index + 1, maxRuns, esc)).join('') +
+            '</div>';
+    }
+
     return '<div class="mx-card">' +
              '<div class="mx-card__head mx-card__head--team" style="' + MX.tint(pane.abv, clr2) + '">' +
                '<span class="material-icons-round">' +
@@ -215,5 +336,7 @@ function inningsCard(pane, dt3, MX, clr2) {
                    '<tbody>' + fowRows + '</tbody>' +
                  '</table></div>'
                : '') +
+
+             partnershipHtml +
            '</div>';
 }

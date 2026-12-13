@@ -21,12 +21,19 @@ from ..utils.formatting import serialize, num_suffix
 from .players import find_player, team_abbr
 from .feeds import render_live_URL, get_innings_data
 
+def _fetch_live_payload(match_url):
+    try:
+        response = requests.get(match_url, verify=False, timeout=15)
+        payload = response.json()
+        return payload if isinstance(payload, dict) else {}
+    except (requests.RequestException, ValueError):
+        return {}
+
 def get_matchInfo(match):
     MatchDT = db.session.execute(text('SELECT * FROM Fixture WHERE "Match_No" = :matchno'), {'matchno': match}).fetchall()
     MatchURL = render_live_URL(MatchDT[0][4], MatchDT[0][5], match, MatchDT[0][2])
     dttm = concat_DT(MatchDT[0][2], MatchDT[0][3])
-    response = requests.get(MatchURL, verify=False)
-    MatchLDT = response.json()
+    MatchLDT = _fetch_live_payload(MatchURL)
     MatchDT2 = []
     MatchDT2.append(num_suffix(int(MatchDT[0][1]))+" Match" if MatchDT[0][1].isdigit() else MatchDT[0][1])
     MatchDT2.append(MatchDT[0][6].split(", ")[1])
@@ -65,8 +72,7 @@ def get_matchOvers(match):
     MatchDT = db.session.execute(text('SELECT * FROM Fixture WHERE "Match_No" = :matchno'), {'matchno': match}).fetchall()
     MatchURL = render_live_URL(MatchDT[0][4], MatchDT[0][5], match, MatchDT[0][2])
     dttm = concat_DT(MatchDT[0][2], MatchDT[0][3])
-    response = requests.get(MatchURL, verify=False)
-    MatchLDT = response.json()
+    MatchLDT = _fetch_live_payload(MatchURL)
     SquadFull = db.session.execute(text('SELECT * FROM Squad')).fetchall()
     _graph_fall_of_wickets(MatchLDT.get("innings", []), SquadFull)
     # The scorecard feed is fetched first because it is the one that knows how
@@ -89,8 +95,7 @@ def get_liveScore(match):
     SquadFull = (db.session.execute(text('SELECT * FROM Squad')).fetchall())
     MatchURL = render_live_URL(MatchDT[0][4], MatchDT[0][5], match, MatchDT[0][2])
     dttm = concat_DT(MatchDT[0][2], MatchDT[0][3])
-    response = requests.get(MatchURL, verify=False)
-    MatchLDT = response.json()
+    MatchLDT = _fetch_live_payload(MatchURL)
     # Innings count first, then the commentary: see get_matchOvers() above.
     Inns = get_innings_data(MatchDT[0][11], len(MatchLDT.get('innings') or []))
     if "player_of_match" in MatchLDT and MatchLDT["player_of_match"]["player_name"] != "":
@@ -101,12 +106,12 @@ def get_liveScore(match):
         pos = find_player(MatchLDT["player_of_series"]["player_name"], SquadFull)
         MatchLDT["player_of_series"]["player_name"] = pos[2] if pos is not None else MatchLDT["player_of_series"]["player_name"]
         MatchLDT["player_of_series"]["team_name"] = pos[3] if pos is not None else "NA"
-    for key, batsman in MatchLDT["now_batting"].items():
+    for key, batsman in MatchLDT.get("now_batting", {}).items():
         if batsman["name"] != "":
             player = find_player(batsman["name"], SquadFull)
             batsman["name"] = player[2] if player is not None else batsman["name"]
             batsman["team"] = player[3] if player is not None else "NA"
-    for key, bowler in MatchLDT["now_bowling"].items():
+    for key, bowler in MatchLDT.get("now_bowling", {}).items():
         if bowler["name"] != "":
             player = find_player(bowler["name"], SquadFull)
             bowler["name"] = player[2] if player is not None else bowler["name"]
@@ -184,8 +189,14 @@ def get_scoreCard(match):
     SquadFull = (db.session.execute(text('SELECT * FROM Squad')).fetchall())
     MatchURL = render_live_URL(MatchDT[0][4], MatchDT[0][5], match, MatchDT[0][2])
     dttm = concat_DT(MatchDT[0][2], MatchDT[0][3])
-    response = requests.get(MatchURL, verify=False)
-    MatchLDT = response.json()
+    try:
+        response = requests.get(MatchURL, verify=False, timeout=15)
+        MatchLDT = response.json()
+    except (requests.RequestException, ValueError):
+        MatchLDT = {}
+
+    innings = MatchLDT.get('innings') or []
+    Inns = get_innings_data(MatchDT[0][11], len(innings)) if innings else []
     if "player_of_match" in MatchLDT and MatchLDT["player_of_match"]["player_name"] != "":
         pom = find_player(MatchLDT["player_of_match"]["player_name"], SquadFull)
         MatchLDT["player_of_match"]["player_name"] = pom[2] if pom is not None else MatchLDT["player_of_match"]["player_name"]
@@ -238,7 +249,7 @@ def get_scoreCard(match):
     current_date = datetime.now(tz)
     current_date = current_date.replace(tzinfo=None)
     MatchDT = [dict(row._mapping) for row in MatchDT]
-    return serialize({'match': match, 'cd': current_date, 'dt1': MatchDT, 'dt2': MatchDT2, 'dt3': MatchLDT, 'tid': teamID, 'dttm': dttm, 'clr2': clr, 'fn': full_name})
+    return serialize({'match': match, 'cd': current_date, 'dt1': MatchDT, 'dt2': MatchDT2, 'dt3': MatchLDT, 'tid': teamID, 'dttm': dttm, 'inns': Inns, 'clr2': clr, 'fn': full_name})
 
 def get_liveSquad(match):
     MatchDT = db.session.execute(text('SELECT * FROM Fixture WHERE "Match_No" = :matchno'), {'matchno': match}).fetchall()
@@ -246,8 +257,7 @@ def get_liveSquad(match):
     SquadDT = db.session.execute(text('SELECT * FROM Squad WHERE "Captain" = :captain OR "Overseas" = :overseas'), {'captain': 'Y', 'overseas': 'Y'}).fetchall()
     MatchURL = render_live_URL(MatchDT[0][4], MatchDT[0][5], match, MatchDT[0][2])
     dttm = concat_DT(MatchDT[0][2], MatchDT[0][3])
-    response = requests.get(MatchURL, verify=False)
-    MatchLDT = response.json()
+    MatchLDT = _fetch_live_payload(MatchURL)
     for sqd in MatchLDT.get("squad", []):
         sq_team = team_abbr(sqd.get('team_id'))
         if sqd['players'] is not None:

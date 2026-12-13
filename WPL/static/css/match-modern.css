@@ -1708,6 +1708,96 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
 
 /* ========================================================= SCORECARD panel */
 
+.mx-partnerships {
+  padding: 4px 16px 10px;
+}
+
+.mx-partnership {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(130px, 1.35fr) minmax(100px, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.mx-partnership:last-child { border-bottom: 0; }
+
+.mx-partnership__batter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mx-partnership__batter b {
+  overflow: hidden;
+  color: var(--mx-ink);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mx-partnership__batter span {
+  color: var(--mx-gold);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.mx-partnership__batter--left { text-align: left; }
+.mx-partnership__batter--right { text-align: right; }
+
+.mx-partnership__middle {
+  display: grid;
+  grid-template-rows: auto 8px;
+  gap: 5px;
+  text-align: center;
+}
+
+.mx-partnership__score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  line-height: 1;
+}
+
+.mx-partnership__score b {
+  color: var(--mx-ink);
+  font-size: 16px;
+}
+
+.mx-partnership__score span {
+  color: var(--mx-ink-3);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mx-partnership__track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 8px;
+  border-radius: 99px;
+}
+
+.mx-partnership__side {
+  position: absolute;
+  top: 0;
+  height: 8px;
+  border-radius: 99px;
+  font-style: normal;
+}
+
+.mx-partnership__side--left {
+  right: 50%;
+  background: var(--c1);
+}
+
+.mx-partnership__side--right {
+  left: 50%;
+  background: var(--c2);
+}
+
 .mx-inn__total {
   display: flex;
   flex-wrap: wrap;
@@ -2539,6 +2629,12 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   .mx-hero__meta .mx-hero__tv { display: none; }
 }
 
+@media (max-width: 390px) {
+  .mx-partnership {
+    grid-template-columns: minmax(58px, 1fr) minmax(92px, 1.15fr) minmax(58px, 1fr);
+  }
+}
+
 @media (max-width: 640px) {
   :root { --mx-nav-h: 64px; }
 
@@ -2584,6 +2680,15 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   .mx-over__left { width: 54px; }
   .mx-over__mid { padding-inline: 9px; }
   .mx-over__right { width: 42px; }
+
+  .mx-partnerships { padding-inline: 10px; }
+  .mx-partnership {
+    grid-template-columns: minmax(72px, 1fr) minmax(110px, 1.25fr) minmax(72px, 1fr);
+    gap: 6px;
+  }
+  .mx-partnership__batter b { font-size: 11px; }
+  .mx-partnership__batter span { font-size: 11px; }
+  .mx-partnership__score b { font-size: 14px; }
 
   /* the phase card's subtitle is the one that pushes its head onto two lines */
   .mxg-card[data-chart="prog"] .mx-card__head small { display: none; }
