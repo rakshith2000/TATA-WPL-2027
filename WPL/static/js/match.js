@@ -66,13 +66,15 @@
   /* The two brand colours behind a crest — the same per-team picks the
      fixtures list and the points table use. `map` is the feed payload's
      colour dictionary, which a few panels do not carry at all. */
-  function tint(team, map) {
+  function tint(team, map, partnership = false) {
     var c = map && map[team];
     if (!c || typeof c !== 'object') return '--c1: #ff4fa8; --c2: #c77dff;';
     var a, b;
     if (team === 'RCBW') { a = c.c3; b = c.c1; }
     else if (team === 'UPW') { a = c.c1; b = c.c3; }
     else { a = c.c1; b = c.c2; }
+    if (partnership && team === 'GT') { a = c.c2; b = c.c1; }
+    if (partnership && (team === 'KKR' || team === 'MI')) { a = c.c3; b = c.c1; }
     return '--c1: ' + esc(a || '#ff4fa8') + '; --c2: ' + esc(b || '#c77dff') + ';';
   }
 

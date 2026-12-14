@@ -290,7 +290,7 @@ function inningsCard(pane, dt3, MX, clr2) {
     if (partnerships.length) {
         const maxRuns = Math.max.apply(null, partnerships.map(p => p.runs)) || 1;
         partnershipHtml = '<div class="mx-sub">Partnerships</div>' +
-            '<div class="mx-partnerships" style="' + MX.tint(pane.abv, clr2) + '">' +
+            '<div class="mx-partnerships" style="' + MX.tint(pane.abv, clr2, true) + '">' +
             partnerships.map((p, index) => partnershipRow(p, index + 1, maxRuns, esc)).join('') +
             '</div>';
     }
