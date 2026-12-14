@@ -1784,17 +1784,18 @@ a:hover .mx-potm__name { color: var(--mx-cyan); }
   position: absolute;
   top: 0;
   height: 8px;
-  border-radius: 99px;
   font-style: normal;
 }
 
 .mx-partnership__side--left {
   right: 50%;
+  border-radius: 99px 0 0 99px;
   background: var(--c1);
 }
 
 .mx-partnership__side--right {
   left: 50%;
+  border-radius: 0 99px 99px 0;
   background: var(--c2);
 }
 
