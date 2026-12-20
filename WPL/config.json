@@ -215,7 +215,7 @@
         "Captain": "Ashleigh Gardner",
         "Coach": "Michael Klinger",
         "Owner": "Adani Sportsline Pvt Ltd",
-        "Venue": "Narendra Modi Stadium"
+        "Venue": "BCA Stadium, Vadodara"
       },
       "MIW": {
         "Captain": "Harmanpreet Kaur",
@@ -275,12 +275,19 @@
       "RCBW": "Bengaluru",
       "UPW": "UP Warriorz"
     },
-    "accent": {
+"accent": {
       "DCW": "#4f8cff",
       "GG": "#f6a21e",
       "MIW": "#4aa8ff",
       "RCBW": "#ff3b45",
       "UPW": "#c9a6ff"
+    },
+    "home": {
+      "DCW":  {"city": "Delhi",     "lon": 77.21, "lat": 28.61, "lift": 3.0, "states": ["NCT of Delhi"]},
+      "GG":   {"city": "Vadodara", "lon": 73.29, "lat": 22.39, "lift": 3.4, "states": ["Gujarat"]},
+      "MIW":  {"city": "Mumbai",    "lon": 72.88, "lat": 19.08, "lift": 2.2, "states": ["Maharashtra"]},
+      "RCBW": {"city": "Bengaluru", "lon": 77.59, "lat": 12.97, "lift": 2.0, "states": ["Karnataka"]},
+      "UPW":  {"city": "Lucknow",   "lon": 80.95, "lat": 26.85, "lift": 2.4, "states": ["Uttar Pradesh"]}
     }
   },
 "colors": {
@@ -291,6 +298,14 @@
       "RCBW": {"c1": "#20285d", "c2": "#444444", "c3": "#ec1c24"},
       "UPW":  {"c1": "#7600bc", "c2": "#b100cd", "c3": "#ffff00"},
       "TBA":  {"c1": "#ffffff", "c2": "#ffffff", "c3": "#ffffff"}
+    },
+
+    "map": {
+      "DCW":  {"c1": "#004080", "c2": "#E00034"},
+      "GG":   {"c1": "#e0590b", "c2": "#f3bc44"},
+      "MIW":  {"c1": "#00549E", "c2": "#D1AB3E"},
+      "RCBW": {"c1": "#E40110", "c2": "#20285d"},
+      "UPW":  {"c1": "#7600bc", "c2": "#ffff00"}
     },
 
     "points_table": {
@@ -335,3 +350,4 @@
     "stats_list": "The IPL's list, unchanged - same categories, same tokens, same order. Key order sets the order the leaderboards are seeded into Toppers, and so the order they appear in the stats pages' menus. 'Most POTM' is seeded alongside these by seed_toppers() and is counted from our own results rather than fetched."
   }
 }
+ 

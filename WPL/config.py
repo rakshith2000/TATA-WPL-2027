@@ -70,6 +70,7 @@ teams_data = _teams['info']
 teams_social = _teams['social']
 teams_word = _teams['word']
 teams_accent = _teams['accent']
+team_homes = _teams['home']          # home city, lon/lat, pin height and home state(s), for the home-page map
 win_prob = _teams['win_prob']
 
 # JSON object keys are always strings; the feeds hand team ids back as numbers
@@ -79,7 +80,9 @@ teamID = {int(k): v for k, v in _teams['ids'].items()}
 clr = _colors['match']
 ptclr = _colors['points_table']
 ptclr_set = _colors['points_table_set']
+map_clr = _colors['map']             # per team {c1, c2}: c1 fills the home state, c2 rings the pin
 sqclr = _colors['squad']
 
 # Every side that plays, in config order; TBA is a placeholder, not a team.
 TEAMS = [t for t in full_name if t != 'TBA']
+ 

@@ -7,9 +7,84 @@ from sqlalchemy.sql import text
 from .. import db
 from ..main import main
 from ..models import Pointstable, Fixture, Toppers
-from ..config import full_name, clr, sqclr, TEAMS, pofs
+from ..config import (full_name, clr, sqclr, TEAMS, pofs, teams_data, team_homes,
+                      map_clr, champions)
 from ..utils.dates import tz, start_DT
 from ..services.standings import getRanksForPT, getNextOpponents
+
+
+def _crest_gradient(code):
+    """The two colours of a team's crest gradient, for the map badges.
+
+    Same idea as crest_grad() in macros/points.html: the pair of brand colours
+    that reads best per team. Adjust a team here if its standings crest uses a
+    different pair.
+    """
+    c = clr.get(code)
+    if not c:
+        return '#444444', '#222222'
+    if code == 'RCBW':
+        return c['c3'], c['c1']
+    if code == 'UPW':
+        return c['c1'], c['c3']
+    return c['c1'], c['c2']
+
+
+def _luma(hex_colour):
+    """Rough brightness of a #rrggbb colour, 0 (black) to 255 (white)."""
+    h = hex_colour.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(ch * 2 for ch in h)
+    try:
+        r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return 0
+    return 0.299 * r + 0.587 * g + 0.114 * b
+
+
+def _map_teams(pt_rows):
+    """One record per franchise for the home-page India map, best placed first.
+
+    Everything the map's side panel shows is gathered here so the browser does
+    no lookups of its own: where the team plays, who runs it, how it stands.
+    """
+    by_team = {row.team_name: (rank, row) for rank, row in enumerate(pt_rows, 1)}
+    teams = []
+    for code, home in team_homes.items():
+        rank, row = by_team.get(code, (None, None))
+        info = teams_data.get(code, {})
+        pair = map_clr.get(code, {})
+        c1, c2 = pair.get('c1', '#444444'), pair.get('c2', '#ffffff')
+        grad_a, grad_b = _crest_gradient(code)
+        nrr = getattr(row, 'NRR', None)
+        teams.append({
+            'code': code,
+            'name': full_name.get(code, code),
+            'city': home['city'],
+            'lon': home['lon'],
+            'lat': home['lat'],
+            'lift': home.get('lift', 2.6),
+            'states': home.get('states', []),     # boundary-file names of the home state(s)
+            'state_color': c1,                    # fills the home state
+            'ring_color': c2,                     # the pulsing ring round the pin
+            # text/glow accent on the dark UI: whichever of the two is brighter
+            'color': c1 if _luma(c1) >= _luma(c2) else c2,
+            'grad_a': grad_a,
+            'grad_b': grad_b,
+            'captain': info.get('Captain', ''),
+            'coach': info.get('Coach', ''),
+            'owner': info.get('Owner', ''),
+            'venue': info.get('Venue', ''),
+            'titles': champions.get(code, []),
+            'rank': rank,
+            'played': getattr(row, 'P', 0) or 0,
+            'won': getattr(row, 'W', 0) or 0,
+            'lost': getattr(row, 'L', 0) or 0,
+            'points': getattr(row, 'Points', 0) or 0,
+            'nrr': '{:+.3f}'.format(nrr) if nrr is not None else '',
+        })
+    teams.sort(key=lambda t: (t['rank'] is None, t['rank'] or 0, t['code']))
+    return teams
 
 
 def _homepage_records(fixtures):
@@ -219,7 +294,8 @@ def index():
                            spotlight_matches=spotlight_matches,
                            spotlight_index=spotlight_index,
                            playoff_matches=playoff_matches,
-                           records=_homepage_records(fixtures))
+                           records=_homepage_records(fixtures),
+                           map_teams=_map_teams(PT))
 
 @main.route('/pointstable')
 def displayPT():
@@ -366,3 +442,4 @@ def todayMatch():
         current_date = datetime.now(tz)
         current_date = current_date.replace(tzinfo=None)
         return render_template('liveMatches.html', FR=dt, fn=full_name, current_date=current_date, clr=clr)
+ 

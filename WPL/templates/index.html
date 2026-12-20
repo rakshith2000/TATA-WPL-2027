@@ -8,6 +8,7 @@
 <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/pointstable.css') }}">
 <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/home.css') }}">
 <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/playoffs-bracket.css') }}">
+<link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/india-map.css') }}">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 {% endblock %}
 
@@ -528,6 +529,52 @@
         {% endif %}
     </section>
 
+    {# ============================================================ india map #}
+    <section class="hm-sec" aria-labelledby="hmIndiaMap">
+        <div class="hm-sec__head">
+            <div class="hm-sec__id">
+                <span class="hm-sec__eyebrow">Five franchises, one country</span>
+                <h2 class="hm-sec__title" id="hmIndiaMap">WPL Across India</h2>
+            </div>
+            <a class="hm-sec__more" href="{{ url_for('main.teams') }}">
+                All teams<span class="material-icons-round">arrow_forward</span>
+            </a>
+        </div>
+
+        {#- data-team-url / data-fixtures-url: {code} is swapped for the team code in the browser -#}
+        <div class="hm-map" id="hmMap"
+             data-geo="{{ url_for('static', filename='data/india-states.json') }}"
+             data-team-url="{{ url_for('main.teams') }}/{code}"
+             data-fixtures-url="{{ url_for('main.displayFR') }}?fteam={code}">
+            <div class="hm-map__stage">
+                <canvas class="hm-map__canvas" aria-hidden="true"></canvas>
+                <div class="hm-map__badges"></div>
+                <div class="hm-map__hint">
+                    <span class="material-icons-round" aria-hidden="true">360</span>
+                    <span><b>Drag to rotate</b><small>Tap a logo for the team</small></span>
+                    <button type="button" class="hm-map__reset" data-map-reset>RESET</button>
+                </div>
+                <div class="hm-map__zoom" role="group" aria-label="Map zoom">
+                    <button type="button" data-map-zoom="in" aria-label="Zoom in"><span class="material-icons-round" aria-hidden="true">add</span></button>
+                    <button type="button" data-map-zoom="out" aria-label="Zoom out"><span class="material-icons-round" aria-hidden="true">remove</span></button>
+                </div>
+                <aside class="hm-map__panel" aria-live="polite" hidden></aside>
+            </div>
+            <ul class="hm-map__legend" aria-label="Franchise home cities">
+                {% for t in map_teams %}
+                <li>
+                    <a href="{{ url_for('main.teams') }}/{{ t.code }}"
+                       data-map-team="{{ t.code }}" style="--tc: {{ t.color }}; --team-a: {{ t.grad_a }}; --team-b: {{ t.grad_b }}">
+                        <img src="{{ url_for('static', filename='images/squad_logos/' ~ t.code ~ '.png') }}" alt="" loading="lazy">
+                        {{ t.code }} &middot; {{ t.city }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+            <script type="application/json" id="hmMapData">{{ map_teams | tojson }}</script>
+        </div>
+    </section>
+
     {# ========================================================== predictor #}
     <section class="hm-predictor" aria-labelledby="hmPredictor">
         <div class="hm-predictor__art" aria-hidden="true">
@@ -769,5 +816,8 @@
 
 <script src="{{ url_for('static', filename='js/home.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/playoffs-bracket.js') }}" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="{{ url_for('static', filename='js/india-map.js') }}" defer></script>
 
 {% endblock %}
+ 
