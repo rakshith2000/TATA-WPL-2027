@@ -1,5 +1,10 @@
 self.addEventListener('install', (event) => {
     console.log('Service Worker Installed.');
+    event.waitUntil(self.skipWaiting());
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(clients.claim());
 });
 
 self.addEventListener('push', (event) => {
@@ -14,7 +19,6 @@ self.addEventListener('push', (event) => {
         body: message.body || 'There is a new match update.',
         //icon: '/static/images/icons/icon-48.png',
         //badge: '/static/images/icons/icon-48.png',
-        image: '/static/images/icons/icon-192.png',
         tag: message.tag || undefined,
         data: { url: message.url || '/' }
     }));

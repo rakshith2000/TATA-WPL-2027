@@ -176,7 +176,9 @@
     <script src="{{ url_for('static', filename='js/notifications.js') }}"></script>
     <script>
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register("{{ url_for('service_worker') }}").then(() => console.log("SW Registered"));
+        navigator.serviceWorker.register("{{ url_for('service_worker') }}")
+          .then((registration) => registration.update())
+          .catch((error) => console.error("Could not update service worker", error));
       }
     </script>
 
