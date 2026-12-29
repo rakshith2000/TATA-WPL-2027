@@ -63,7 +63,6 @@ body::-webkit-scrollbar-thumb {
 
 .uc-llm-link {
   display: inline-flex;
-  align-self: flex-end;
   align-items: center;
   gap: 7px;
   margin-top: 16px;
@@ -593,7 +592,6 @@ body::-webkit-scrollbar-thumb {
   .uc-section { margin-top: 26px; }
   .uc-card { padding: 15px; border-radius: var(--uc-r-md); }
   .uc-hero { padding: 18px 0 4px; }
-  .uc-llm-link { align-self: center; }
 }
 
 @media (prefers-reduced-motion: reduce) {

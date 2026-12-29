@@ -230,7 +230,7 @@ body {
 .llm-header h1 {
   margin: 14px 0 6px;
   font-family: 'Outfit', 'Inter', sans-serif;
-  font-size: clamp(2.1rem, 6vw, 3.6rem);
+  font-size: clamp(1.9rem, 5.2vw, 3rem);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -.025em;
@@ -262,7 +262,17 @@ body {
   height: 7px;
   border-radius: 50%;
   background: #2ee27a;
-  box-shadow: 0 0 12px rgba(46, 226, 122, .55);
+  box-shadow: 0 0 0 0 rgba(46, 226, 122, .7);
+  animation: llm-pulse 2s infinite;
+}
+
+@keyframes llm-pulse {
+  70% { box-shadow: 0 0 0 8px rgba(46, 226, 122, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(46, 226, 122, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .llm-eyebrow::before { animation: none; }
 }
 
 .llm-periods {

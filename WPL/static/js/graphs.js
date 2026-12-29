@@ -911,7 +911,8 @@
 
       plot.innerHTML = drawn.svg;
       plot.__chart = { kind: chart.id, spec: chart.spec, geo: drawn.geo,
-                       models: models, colours: colours, pick: pick };
+                       models: models, colours: colours,
+                       timeline: chart.id === 'worm' ? wormTimeline(models) : null };
       card.querySelector('[data-readout]').textContent = chart.readout;
       var rows = [];
       for (var ov = 1; ov <= drawn.geo.xMax; ov++) {
@@ -958,8 +959,7 @@
     }
 
     if (chart.kind === 'worm') {
-      var selected = chart.models[chart.pick];
-      var point = selected.trail[at] || selected.trail[0];
+      var point = chart.timeline[at] || chart.timeline[0];
       return {
         x: chart.geo.padL + (point.x / chart.geo.xMax) * chart.geo.plotW,
         point: point,
@@ -967,7 +967,7 @@
           ? 'Over ' + point.over + '.' + point.ball
           : 'Before a ball was bowled',
         rows: chart.models.map(function (m, i) {
-          var sample = i === chart.pick ? point : pointAt(m, point.x);
+          var sample = pointAt(m, point.x);
           return {
             c: chart.colours[i], name: m.abv,
             value: sample ? sample.y + '-' + sample.down : '0-0'
@@ -996,6 +996,17 @@
       found = model.trail[i];
     }
     return found;
+  }
+
+  function wormTimeline(models) {
+    var points = [];
+    models.forEach(function (model) {
+      model.trail.forEach(function (point) { points.push(point); });
+    });
+    points.sort(function (a, b) { return a.x - b.x; });
+    return points.filter(function (point, i) {
+      return i === 0 || point.x > points[i - 1].x + 1e-9;
+    });
   }
 
   function showWicketBox(plot, point) {
@@ -1098,9 +1109,7 @@
     cross.querySelectorAll('.mxg-cross__dot').forEach(function (d) {
       var m = chart.models[+d.getAttribute('data-s')];
       var v = chart.kind === 'worm' && m
-        ? (+d.getAttribute('data-s') === chart.pick
-          ? chart.models[chart.pick].trail[at]
-          : pointAt(m, chart.models[chart.pick].trail[at].x))
+        ? pointAt(m, chart.timeline[at].x)
         : m ? { y: chart.spec.valueAt(m, ov) } : null;
       if (!v || v.y === null || v.y === undefined) { d.setAttribute('r', 0); return; }
       d.setAttribute('r', n2(r));
@@ -1128,10 +1137,9 @@
       return Math.max(0, Math.min(chart.geo.n - 1, Math.floor(at / chart.geo.slot)));
     }
     if (chart.kind === 'worm') {
-      var model = chart.models[chart.pick];
       var x = Math.max(0, Math.min(chart.geo.xMax, (at / chart.geo.plotW) * chart.geo.xMax));
       var nearest = 0, distance = Infinity;
-      model.trail.forEach(function (point, i) {
+      chart.timeline.forEach(function (point, i) {
         var gap = Math.abs(point.x - x);
         if (gap <= distance) { nearest = i; distance = gap; }
       });
@@ -1201,7 +1209,7 @@
         var chart = plot.__chart;
         if (!chart) return;
         var top = chart.kind === 'manhattan' ? chart.geo.n - 1
-                : chart.kind === 'worm' ? chart.models[chart.pick].trail.length - 1
+                : chart.kind === 'worm' ? chart.timeline.length - 1
                 : chart.geo.xMax;
         if (e.key === 'Home') cursor = 0;
         else if (e.key === 'End') cursor = top;
