@@ -14,11 +14,12 @@
 
 {% block content %}
 
-{% from "macros/points.html" import crest_grad, stage_grad, brand, team_word %}
+{% from "macros/points.html" import crest_grad, stage_grad, brand %}
 
 {#  ------------------------------------------------------------------ data #}
 
 {% set parts = sq.Name.split(' ') %}
+{% set logo_key = {'DCW': 'DC', 'MIW': 'MI', 'RCBW': 'RCB'}.get(sq.Team, sq.Team) %}
 {% set career = (stats or {}).get('Overall') or {} %}
 {% set bat = career.get('batting') %}
 {% set bowl = career.get('bowling') %}
@@ -39,7 +40,9 @@
 
 <div class="pd-wrap"
      style="{{ stage_grad(sq.Team, clr, sqclr) }} {{ crest_grad(sq.Team, clr) }}
-            --brand: {{ brand(sq.Team) }}; --motif: url('/static/images/headers/{{ sq.Team }}.png');">
+            --brand: {{ brand(sq.Team) }};
+            --hero-bg-desktop: url('/static/images/headers/{{ sq.Team }}-F.webp');
+            --hero-bg-mobile: url('/static/images/headers/{{ sq.Team }}.png');">
 
     {# ======================================================== breadcrumb #}
     <nav class="pd-crumb" aria-label="Breadcrumb">
@@ -53,9 +56,6 @@
     {# ============================================================== hero #}
     <header class="pd-hero">
         <div class="pd-hero__art">
-            <span class="pd-hero__motif" aria-hidden="true"></span>
-            <span class="pd-hero__word" aria-hidden="true">{{ team_word(sq.Team) }}</span>
-
             <div class="pd-hero__photo">
                 <img src="/static/images/squads/{{ sq.Team }}/{{ sq.Name | replace(' ', '-') }}.png"
                      alt="{{ sq.Name }}" loading="eager"
@@ -65,7 +65,7 @@
             <div class="pd-hero__id">
                 <a class="pd-crest" href="{{ url_for('main.squad', team=sq.Team) }}"
                    title="{{ fn[sq.Team] }} squad">
-                    <img src="/static/images/squad_logos/{{ sq.Team }}.png" alt="{{ fn[sq.Team] }} crest">
+                    <img src="/static/images/squad_logos/{{ logo_key }}.svg" alt="{{ fn[sq.Team] }} crest">
                 </a>
 
                 <div class="pd-names">

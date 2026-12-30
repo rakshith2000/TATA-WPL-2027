@@ -13,13 +13,14 @@
 
 {% block content %}
 
-{% from "macros/points.html" import form_pills, next_chip, crest_grad, stage_grad, brand, team_word %}
+{% from "macros/points.html" import form_pills, next_chip, crest_grad, stage_grad, brand %}
 
 {#  ------------------------------------------------------------------ data #}
 
 {% set info = td.get(team, {}) %}
 {% set titles = champions.get(team, []) %}
 {% set latest = (titles | map('int') | max) if titles else 0 %}
+{% set logo_key = {'DCW': 'DC', 'MIW': 'MI', 'RCBW': 'RCB'}.get(team, team) %}
 
 {#  Role blocks, in the order a team sheet reads. Anyone whose role is not one
     of these still gets a block of their own at the end rather than vanishing. #}
@@ -139,28 +140,23 @@
 {% endif %}
 {% endmacro %}
 
-{#  Three pieces of franchise artwork, named once for the whole page:
-      --motif    the wide hero band behind the team name
-      --motif-b  a player tile's resting background
-      --motif-f  the shard overlay that comes forward on hover  #}
+{#  Team motifs for player tiles, plus responsive hero artwork. #}
 <div class="sq-wrap"
      style="{{ stage_grad(team, clr, sqclr) }} {{ crest_grad(team, clr) }}
             --brand: {{ brand(team) }};
             --motif: url('/static/images/headers/{{ team }}.png');
             --motif-b: url('/static/images/headers/{{ team }}-B.png');
-            --motif-f: url('/static/images/headers/{{ team }}-F.png');">
+            --motif-f: url('/static/images/headers/{{ team }}-F.png');
+            --hero-bg-desktop: url('/static/images/headers/{{ team }}-F.webp');
+            --hero-bg-mobile: url('/static/images/headers/{{ team }}.png');">
 
     {# ============================================================== hero #}
     <header class="sq-hero">
         <div class="sq-hero__art">
-            <span class="sq-hero__motif" aria-hidden="true"></span>
-            <span class="sq-hero__word" aria-hidden="true">{{ team_word(team) }}</span>
             <img class="sq-hero__squad" src="/static/images/team_players/{{ team }}.png" alt="" aria-hidden="true">
 
             <div class="sq-hero__id">
-                <span class="sq-crest">
-                    <img src="/static/images/squad_logos/{{ team }}.png" alt="{{ fn[team] }} crest">
-                </span>
+                <img class="sq-crest" src="/static/images/squad_logos/{{ logo_key }}.svg" alt="{{ fn[team] }} crest">
 
                 <div class="sq-names">
                     <span class="sq-eyebrow">TATA WPL 2027 &middot; Squad</span>
@@ -176,9 +172,11 @@
                             <img src="/static/images/trophy.png" alt="">
                             {{ titles | length }} {{ 'Title' if titles | length == 1 else 'Titles' }}
                         </span>
-                        {% for y in titles | sort(reverse=true) %}
-                        <span class="sq-year {{ 'sq-year--latest' if y | int == latest }}">{{ y }}</span>
-                        {% endfor %}
+                        <div class="sq-honours__years">
+                            {% for y in titles | sort(reverse=true) %}
+                            <span class="sq-year {{ 'sq-year--latest' if y | int == latest }}">{{ y }}</span>
+                            {% endfor %}
+                        </div>
                         {% else %}
                         <span class="sq-honours__none">
                             <span class="material-icons-round">emoji_events</span>Still chasing a first title
